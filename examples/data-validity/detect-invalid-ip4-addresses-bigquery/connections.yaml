@@ -1,0 +1,10 @@
+connections:
+- name: america_health_rankings
+  type: bigquery
+  project: bigquery-public-data
+- name: ip4_percent
+  type: bigquery
+  project: dqo-ai-testing
+- name: valid_currency_code
+  type: bigquery
+  project: dqo-ai-testing

@@ -1,0 +1,25 @@
+connection: census_utility
+schema: census_utility
+table: fips_codes_states
+checks: {}
+columns:
+  state_fips_code:
+    checks: {}
+    type_snapshot:
+      column_type: STRING
+      nullable: true
+  state_postal_abbreviation:
+    checks: {}
+    type_snapshot:
+      column_type: STRING
+      nullable: true
+  state_name:
+    checks: {}
+    type_snapshot:
+      column_type: STRING
+      nullable: true
+  state_gnisid:
+    checks: {}
+    type_snapshot:
+      column_type: STRING
+      nullable: true

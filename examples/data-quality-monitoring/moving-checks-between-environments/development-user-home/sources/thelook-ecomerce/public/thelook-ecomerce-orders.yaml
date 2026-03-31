@@ -1,0 +1,76 @@
+connection: thelook-ecomerce
+schema: public
+table: thelook-ecomerce-orders
+checks:
+  monitoring:
+    daily:
+      volume:
+        daily_row_count:
+          warning:
+            min_count: 100
+columns:
+  order_id:
+    checks: {}
+    type_snapshot:
+      column_type: INTEGER
+      nullable: true
+      precision: 0
+  user_id:
+    checks: {}
+    type_snapshot:
+      column_type: INTEGER
+      nullable: true
+      precision: 0
+  status:
+    checks: {}
+    type_snapshot:
+      column_type: TEXT
+      nullable: true
+      length: 1073741824
+  gender:
+    checks: {}
+    type_snapshot:
+      column_type: '"CHAR"'
+      nullable: true
+  created_at:
+    checks:
+      monitoring:
+        daily:
+          nulls:
+            daily_nulls_count:
+              error:
+                max_count: 0
+    type_snapshot:
+      column_type: TEXT
+      nullable: true
+      length: 1073741824
+  returned_at:
+    checks:
+      monitoring:
+        daily:
+          nulls:
+            daily_nulls_count:
+              error:
+                max_count: 800
+    type_snapshot:
+      column_type: TEXT
+      nullable: true
+      length: 1073741824
+  shipped_at:
+    checks: {}
+    type_snapshot:
+      column_type: TEXT
+      nullable: true
+      length: 1073741824
+  delivered_at:
+    checks: {}
+    type_snapshot:
+      column_type: TEXT
+      nullable: true
+      length: 1073741824
+  num_of_item:
+    checks: {}
+    type_snapshot:
+      column_type: INTEGER
+      nullable: true
+      precision: 0

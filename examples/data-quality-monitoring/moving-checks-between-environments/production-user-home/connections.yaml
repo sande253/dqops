@@ -1,0 +1,5 @@
+connections:
+- name: house_price_prediction
+  type: postgresql
+- name: thelook-ecomerce
+  type: postgresql

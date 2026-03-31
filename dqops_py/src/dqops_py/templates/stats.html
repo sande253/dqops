@@ -1,0 +1,63 @@
+{% extends 'base.html' %}
+{% block title %}Statistics — DQOps (Python){% endblock %}
+{% block content %}
+  <div class="mui-panel">
+    <h2>Compute Statistics</h2>
+    <form id="statsForm" class="mui-form">
+      <div class="mui-textfield">
+        <input type="text" id="st_connection" placeholder="Connection name">
+        <label>Connection</label>
+      </div>
+      <div class="mui-textfield">
+        <input type="text" id="st_table" placeholder="schema.table or dataset.table">
+        <label>Table</label>
+      </div>
+      <div class="mui-textfield">
+        <input type="text" id="st_columns" placeholder="Comma-separated column names (optional)">
+        <label>Columns (CSV)</label>
+      </div>
+      <div class="mui-textfield">
+        <input type="text" id="st_partition_column" placeholder="Partition column (optional)">
+        <label>Partition column</label>
+      </div>
+      <div class="mui-textfield">
+        <input type="text" id="st_since_days" placeholder="Since days (optional)">
+        <label>Since days</label>
+      </div>
+      <button type="submit" class="mui-btn mui-btn--primary">Compute</button>
+    </form>
+  </div>
+
+  <div class="mui-panel">
+    <h3>Latest statistics</h3>
+    <pre id="statsPre">(no data)</pre>
+  </div>
+
+  <script>
+    document.getElementById('statsForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const connection = document.getElementById('st_connection').value.trim();
+      const table = document.getElementById('st_table').value.trim();
+      const columnsCsv = document.getElementById('st_columns').value.trim();
+      const partition_column = document.getElementById('st_partition_column').value.trim() || null;
+      const since_days_str = document.getElementById('st_since_days').value.trim();
+      const since_days = since_days_str ? Number(since_days_str) : null;
+      const columns = columnsCsv ? columnsCsv.split(',').map(s => s.trim()).filter(Boolean) : null;
+      if (!connection || !table) {
+        alert('Please provide connection and table');
+        return;
+      }
+      const payload = { connection, table, columns, partition_column, since_days };
+      const r = await fetch('/api/v1/stats/compute', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload)
+      });
+      const j = await r.json();
+      if (!r.ok) { alert(j.error || 'Error'); return; }
+      // Load latest
+      const q = new URLSearchParams({ connection, table, per: '1' }).toString();
+      const rr = await fetch('/api/v1/stats?' + q);
+      const jj = await rr.json();
+      document.getElementById('statsPre').textContent = JSON.stringify(jj, null, 2);
+    });
+  </script>
+{% endblock %}

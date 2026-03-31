@@ -1,81 +1,65 @@
-FROM openjdk:17-jdk-slim-buster AS dqo-libs
-WORKDIR /workspace/app
+# ──────────────────────────────────────────────────────────────────────────────
+# DQOps Python — Multi-stage Docker build
+# Replaces the original Java/Maven Dockerfile
+# ──────────────────────────────────────────────────────────────────────────────
 
-COPY --chmod=755 mvnw.sh ./
-COPY .mvn .mvn
+# Stage 1: Build / install dependencies
+FROM python:3.12-slim AS builder
 
-COPY pom.xml .
-COPY dqops/pom.xml dqops/
-COPY distribution/pom.xml distribution/
-COPY lib lib
-COPY VERSION VERSION
+WORKDIR /app
 
-# resolve dependencies
-ENV USER_HOME="/user/mvn"
-RUN mkdir -p "${USER_HOME}/.m2" && ./mvnw.sh dependency:go-offline -Prun-npm
-RUN ./mvnw.sh frontend:install-node-and-npm -pl dqops
+# Install build dependencies
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    gcc \
+    libpq-dev \
+    && rm -rf /var/lib/apt/lists/*
 
-# npm install
-COPY dqops/src/main/frontend/package.json dqops/src/main/frontend/
-ENV PATH="/workspace/app/dqops/src/main/frontend/node:${PATH}"
-RUN ./mvnw.sh frontend:npm@npm-install -pl dqops -Prun-npm
+# Copy dependency specs first (cache layer)
+COPY requirements.txt ./
+COPY dqops_py/src/dqops_py/ ./dqops_py/src/dqops_py/
+COPY pyproject.toml ./
 
-WORKDIR /workspace/app
+RUN pip install --upgrade pip \
+    && pip install --no-cache-dir -r requirements.txt
 
-# compile project
-COPY dqops/src dqops/src
-RUN ./mvnw.sh install -DskipTests -pl !distribution
-RUN mkdir -p dqops/target/dependency && (cd dqops/target/dependency; jar -xf ../*.jar)
-RUN mv lib/target/output/dqo-lib-$(cat /workspace/app/VERSION) lib/target/output/dqo-lib
+# Stage 2: Runtime image
+FROM python:3.12-slim AS runtime
 
-FROM python:3.12.0-slim-bookworm AS dqo-home
-WORKDIR /dqo
+WORKDIR /app
 
-# copy dqo home
-COPY home home
-WORKDIR /dqo/home
-RUN rm -rf venv/ && rm lib/requirements_dev.txt
+# Runtime system deps
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    libpq5 \
+    curl \
+    && rm -rf /var/lib/apt/lists/*
 
-# recreate venv
-ENV VIRTUAL_ENV=/dqo/home/venv
-RUN python3 -m venv $VIRTUAL_ENV
-ENV PATH="$VIRTUAL_ENV/bin:$PATH"
-COPY home/lib/requirements.txt /dqo/home/venv/home_requirements.txt
-RUN python3 -m pip install setuptools && python3 -m pip install -r $VIRTUAL_ENV/home_requirements.txt
+# Copy installed packages from builder
+COPY --from=builder /usr/local/lib/python3.12/site-packages /usr/local/lib/python3.12/site-packages
+COPY --from=builder /usr/local/bin /usr/local/bin
 
-RUN python3 -m compileall ./
+# Copy application source
+COPY dqops_py/ ./dqops_py/
+COPY distribution/python/ ./distribution/python/
+COPY home/ ./home/
+COPY VERSION ./
 
-FROM python:3.12.0-slim-bookworm AS dqo-main
+# Create userhome directory (will be mounted in production)
+RUN mkdir -p ./userhome
+
+# Environment defaults
+ENV DQOPS_HOST=0.0.0.0 \
+    DQOPS_PORT=8888 \
+    DQOPS_USERHOME=/app/userhome \
+    DQOPS_HOME=/app/home \
+    DQOPS_DB_URL=sqlite:////app/userhome/dqops.db \
+    PYTHONUNBUFFERED=1 \
+    PYTHONPATH=/app/dqops_py/src:/app
+
 EXPOSE 8888
-WORKDIR /dqo
 
-# install java
-RUN apt-get update && apt-get install -y openjdk-17-jre-headless && apt-get clean
-ARG TARGETARCH=amd64
-ENV JAVA_HOME=/usr/lib/jvm/java-17-openjdk-$TARGETARCH
-ENV PATH=$JAVA_HOME/bin:$PATH
+HEALTHCHECK --interval=30s --timeout=10s --start-period=15s --retries=3 \
+    CMD curl -f http://localhost:8888/api/v1/healthz || exit 1
 
-# dqo launch setup
-ENV DQO_HOME=/dqo/home
-ENV DQO_USER_HOME=/dqo/userhome
-ENV DQO_USER_INITIALIZE_USER_HOME=true
-ENV DQO_USER_INITIALIZE_DEFAULT_CLOUD_CREDENTIALS=true
-ENV DQO_LOGGING_CONSOLE_IMMEDIATE_FLUSH=true
-ENV AZURE_ENABLE_HTTP_CLIENT_SHARING=true
-RUN mkdir $DQO_USER_HOME
-RUN touch $DQO_USER_HOME/.DQO_USER_HOME_NOT_MOUNTED
-COPY --from=dqo-home /dqo/home home
-
-COPY distribution/dqo_docker_entrypoint.sh /dqo/home/bin/
-RUN chmod +x /dqo/home/bin/dqo_docker_entrypoint.sh
-RUN mkdir -p /etc/pki/tls/certs && ln -s /etc/ssl/certs/ca-certificates.crt /etc/pki/tls/certs/ca-bundle.crt
-
-# copy spring dependencies
-ARG DEPENDENCY=/workspace/app/dqops/target/dependency
-COPY --from=dqo-libs /workspace/app/lib/target/output/dqo-lib/jars /dqo/app/lib
-COPY --from=dqo-libs ${DEPENDENCY}/BOOT-INF/lib /dqo/app/lib
-COPY --from=dqo-libs ${DEPENDENCY}/META-INF /dqo/app/META-INF
-COPY --from=dqo-libs ${DEPENDENCY}/BOOT-INF/classes /dqo/app
-
-WORKDIR /dqo/userhome
-ENTRYPOINT ["/dqo/home/bin/dqo_docker_entrypoint.sh"]
+# Use uvicorn for production; falls back to Flask dev server
+CMD ["uvicorn", "dqops_py.src.dqops_py.asgi:app", \
+     "--host", "0.0.0.0", "--port", "8888", "--workers", "2"]

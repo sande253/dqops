@@ -1,0 +1,65 @@
+{% extends 'base.html' %}
+{% block title %}Connections — DQOps (Python){% endblock %}
+{% block content %}
+  <div class="mui-panel">
+    <h2>Connections</h2>
+    <form id="addConnForm" class="mui-form">
+      <div class="mui-textfield"><input id="name" placeholder="Name" required><label>Name</label></div>
+      <div class="mui-textfield"><input id="type" placeholder="postgres/mysql/mssql/snowflake/redshift/bigquery" required><label>Type</label></div>
+      <div class="mui-textfield"><input id="host" placeholder="Host (DBs) or Project (BigQuery)"><label>Host/Project</label></div>
+      <div class="mui-textfield"><input id="port" type="number" placeholder="Port (optional)"><label>Port</label></div>
+      <div class="mui-textfield"><input id="database" placeholder="Database (optional)"><label>Database</label></div>
+      <div class="mui-textfield"><input id="user" placeholder="User (optional)"><label>User</label></div>
+      <div class="mui-textfield"><input id="password" type="password" placeholder="Password (optional)"><label>Password</label></div>
+      <div class="mui-textfield"><input id="dataset" placeholder="Dataset (BigQuery optional)"><label>Dataset</label></div>
+      <button class="mui-btn mui-btn--primary" type="submit">Add/Update</button>
+    </form>
+  </div>
+
+  <div class="mui-panel">
+    <h3>Existing connections</h3>
+    <table class="mui-table" id="connTable">
+      <thead><tr><th>Name</th><th>Type</th><th>Host/Project</th><th>Actions</th></tr></thead>
+      <tbody></tbody>
+    </table>
+  </div>
+
+  <script>
+    async function loadConnections() {
+      const r = await fetch('/api/v1/connections');
+      const data = await r.json();
+      const tb = document.querySelector('#connTable tbody');
+      tb.innerHTML = '';
+      (data.items || []).forEach(it => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `<td>${it.name}</td><td>${it.type}</td><td>${it.host || it.project || ''}</td>
+          <td><button class="mui-btn mui-btn--danger" data-del="${it.name}">Delete</button></td>`;
+        tb.appendChild(tr);
+      });
+      tb.querySelectorAll('button[data-del]').forEach(btn => btn.addEventListener('click', async e => {
+        const name = e.target.getAttribute('data-del');
+        if (!confirm(`Delete connection ${name}?`)) return;
+        await fetch(`/api/v1/connections/${encodeURIComponent(name)}`, { method: 'DELETE' });
+        loadConnections();
+      }));
+    }
+
+    document.getElementById('addConnForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const payload = {
+        name: document.getElementById('name').value,
+        type: document.getElementById('type').value,
+        host: document.getElementById('host').value || null,
+        port: Number(document.getElementById('port').value) || null,
+        database: document.getElementById('database').value || null,
+        user: document.getElementById('user').value || null,
+        password: document.getElementById('password').value || null,
+        dataset: document.getElementById('dataset').value || null
+      };
+      await fetch('/api/v1/connections', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload)});
+      loadConnections();
+    });
+
+    loadConnections();
+  </script>
+{% endblock %}

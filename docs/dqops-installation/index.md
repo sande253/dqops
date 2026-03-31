@@ -1,10 +1,17 @@
 ---
 title: DQOps Data Quality Operations Center installation options
 ---
-# DQOps Data Quality Operations Center installation options
-This guide lists all options of installing DQOps Data Quality Operations Center, using pip, docker, or compiling the code directly.
+# DQOps Installation Guide
 
-## Install DQOps to play and learn
+This guide lists all options for installing DQOps Data Quality Operations Center.
+
+!!! info "Python-Based Installation"
+
+    DQOps is a pure Python application. No Java Runtime Environment (JRE) is required.
+    Choose the installation method that best fits your needs.
+
+
+## Quick Start (pip)
 
 <div class="grid cards grid-columns-150-pct" markdown>
 
@@ -12,23 +19,19 @@ This guide lists all options of installing DQOps Data Quality Operations Center,
 
     ---
 
-    If you have Python >=3.8 installed, installing the `dqops` pip package is the easiest way to start.
-    Running DQOps as a pip package is meant for the non-production usage.
+    The easiest way to get started. Requires Python 3.9+.
     
-    ```
-    python -m pip install --user dqops
+    ```bash
+    pip install dqops
+    dqops server start
     ```
     
-    Before running this command, please read the rest of the [installing from pip](install-dqops-using-pip.md) manual.
-
-    <br/>
-    [:octicons-arrow-right-24: Learn how to install as a Python package](install-dqops-using-pip.md)
-
+    [:octicons-arrow-right-24: Learn how to install via pip](install-dqops-using-pip.md)
 
 </div>
 
 
-## Install DQOps for production use
+## Production Deployment (Docker)
 
 <div class="grid cards grid-columns-150-pct" markdown>
 
@@ -36,55 +39,55 @@ This guide lists all options of installing DQOps Data Quality Operations Center,
 
     ---
 
-    You can also start DQOps as a Docker container that is published on [Docker Hub](https://hub.docker.com/r/dqops/dqo).
+    Recommended for production. Lightweight Python image (~450MB).
 
-    ```
-    docker pull dqops/dqo
-    docker run -v [path to local DQOps user home folder]:/dqo/userhome \
-           -it -p 8888:8888 dqops/dqo [--dqo.cloud.api-key=here-your-DQOps-Cloud-API-key]
-    ```
-
-    All required parameters for starting DQOps in Docker are described in the [running DQOps in Docker](run-dqops-as-docker-container.md) manual.
-
-    <br/>
-    [:octicons-arrow-right-24: Learn how to run DQOps in Docker](run-dqops-as-docker-container.md)
-
-
--   :material-folder-zip:{ .lg .middle } [__Download a DQOps release package__](install-dqops-from-release-package.md)
-
-    ---
-
-    DQOps releases are published in the *dqops\dqo* ([https://github.com/dqops/dqo/releases](https://github.com/dqops/dqo/releases)) releases archive on GitHub.
-
-    If you need to configure DQOps instance for your needs, running DQOps even on bare metal, follow the
-    [installing DQOps from release package](install-dqops-from-release-package.md) manual.
-
-    You will need Python >=3.8 and Java >= 17 installed to start DQOps.
-
-    <br/>
-    [:octicons-arrow-right-24: Learn how to download a release package](install-dqops-from-release-package.md)
-
-
--   :material-github:{ .lg .middle } [__Compile DQOps from GitHub__](install-dqops-from-github.md)
-
-    ---
-
-    If you wish to contribute to DQOps, check out the GitHub repository and compile the code.
-
-    ```
-    git clone https://github.com/dqops/dqo.git
+    ```bash
+    docker pull dqops/dqo-python:latest
+    docker run -d -p 8888:8888 \
+      -v ./userhome:/app/userhome \
+      dqops/dqo-python:latest
     ```
 
-    Follow the [install from GitHub](install-dqops-from-github.md) manual to compile and start DQOps. If you have Java JDK 17
-    or newer on the PATH, you can just start the `dqo.cmd` or `./dqo` script after check out. DQOps will compile itself
-    before the first start.
-
-    <br/>
-    [:octicons-arrow-right-24: Learn how to compile DQOps from GitHub](install-dqops-from-github.md)
+    [:octicons-arrow-right-24: Learn how to run in Docker](run-dqops-as-docker-container.md)
 
 </div>
 
 
-## What's more
-- Follow the [getting started guide](../getting-started/index.md) to understand how to run DQOps for the first time.
-- Read the [DQOps concepts guide](../dqo-concepts/index.md) to learn how to configure data quality checks in DQOps.
+## Development (GitHub)
+
+<div class="grid cards grid-columns-150-pct" markdown>
+
+-   :material-github:{ .lg .middle } [__Install from GitHub__](install-dqops-from-github.md)
+
+    ---
+
+    Clone the repository for development or contributions.
+
+    ```bash
+    git clone https://github.com/dqops/dqo.git
+    cd dqo
+    pip install -e ".[dev]"
+    ```
+
+    [:octicons-arrow-right-24: Learn how to install from source](install-dqops-from-github.md)
+
+</div>
+
+
+## System Requirements
+
+| Requirement | Minimum | Recommended |
+|-------------|---------|-------------|
+| Python | 3.9 | 3.11+ |
+| Memory | 512 MB | 2 GB+ |
+| Disk | 500 MB | 2 GB+ |
+| OS | Linux, macOS, Windows | Linux |
+
+
+## Next Steps
+
+After installation:
+
+1. [Connect to a data source](../getting-started/add-data-source-connection.md)
+2. [Run your first checks](../getting-started/review-results-and-run-monitoring-checks.md)
+3. [Review results on dashboards](../getting-started/review-results-on-dashboards.md)

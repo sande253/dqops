@@ -1,0 +1,145 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "dqops"
+version = "1.0.0"
+description = "DQOps — Open-Source Data Quality Operations Platform (Python)"
+readme = "README.md"
+license = { text = "Apache-2.0" }
+requires-python = ">=3.9"
+authors = [
+    { name = "DQOps Team" }
+]
+keywords = ["data-quality", "data-observability", "dq", "sql", "checks"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Developers",
+    "Intended Audience :: Data Scientists",
+    "License :: OSI Approved :: Apache Software License",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.9",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Topic :: Database",
+    "Topic :: Software Development :: Quality Assurance",
+]
+
+dependencies = [
+    # Web framework
+    "flask>=3.0.0",
+    "flask-cors>=4.0.0",
+    # FastAPI + ASGI (for OpenAPI generation)
+    "fastapi>=0.110.0",
+    "uvicorn[standard]>=0.28.0",
+    # ORM + DB
+    "sqlmodel>=0.0.16",
+    "sqlalchemy>=2.0.0",
+    "alembic>=1.13.0",
+    # Pydantic
+    "pydantic>=2.0.0",
+    "pydantic-settings>=2.0.0",
+    # Scheduler
+    "apscheduler>=3.10.0",
+    # CLI
+    "typer[all]>=0.9.0",
+    # Config
+    "python-dotenv>=1.0.0",
+    # HTTP
+    "httpx>=0.25.0",
+    "requests>=2.31.0",
+    # Templating (Jinja2 for SQL templates)
+    "jinja2>=3.1.0",
+    # YAML
+    "pyyaml>=6.0.0",
+    # Core DB drivers (always installed)
+    "psycopg2-binary>=2.9.0",
+    "pymysql>=1.1.0",
+    "pyodbc>=5.0.0",
+    # DuckDB (Python native)
+    "duckdb>=0.10.0",
+]
+
+[project.optional-dependencies]
+# Database connectors (install as needed)
+snowflake = ["snowflake-connector-python>=3.0.0"]
+bigquery = ["google-cloud-bigquery>=3.0.0"]
+redshift = ["redshift-connector>=2.0.0"]
+clickhouse = ["clickhouse-driver>=0.2.0"]
+databricks = ["databricks-sql-connector>=2.0.0"]
+oracle = ["oracledb>=1.4.0"]
+trino = ["trino>=0.320.0"]
+presto = ["presto-python-client>=0.8.0"]
+mariadb = ["pymysql>=1.1.0"]
+hana = ["hdbcli>=2.0.0"]
+db2 = ["ibm_db>=3.1.0"]
+teradata = ["teradatasql>=17.0.0"]
+spark = ["pyspark>=3.4.0"]
+questdb = ["psycopg2-binary>=2.9.0"]
+
+# All connectors
+all-connectors = [
+    "snowflake-connector-python>=3.0.0",
+    "google-cloud-bigquery>=3.0.0",
+    "redshift-connector>=2.0.0",
+    "clickhouse-driver>=0.2.0",
+    "databricks-sql-connector>=2.0.0",
+    "oracledb>=1.4.0",
+    "trino>=0.320.0",
+    "pyspark>=3.4.0",
+]
+
+# Airflow integration
+airflow = [
+    "apache-airflow>=2.7.0",
+]
+
+# Development / testing
+dev = [
+    "pytest>=7.4.0",
+    "pytest-cov>=4.1.0",
+    "pytest-asyncio>=0.21.0",
+    "httpx>=0.25.0",
+    "black>=23.0.0",
+    "isort>=5.12.0",
+    "mypy>=1.5.0",
+    "ruff>=0.1.0",
+]
+
+[project.scripts]
+dqops = "dqops_py.src.dqops_py.cli:app"
+
+[project.urls]
+Homepage = "https://dqops.com"
+Documentation = "https://dqops.com/docs/"
+Repository = "https://github.com/dqops/dqo"
+Issues = "https://github.com/dqops/dqo/issues"
+
+[tool.hatch.build.targets.wheel]
+packages = ["dqops_py/src/dqops_py"]
+
+[tool.pytest.ini_options]
+testpaths = ["dqops_py/tests", "distribution/python/tests"]
+markers = [
+    "integration: marks tests requiring a live database or DQOps server",
+    "slow: marks tests that are slow to run",
+]
+
+[tool.black]
+line-length = 100
+target-version = ["py39", "py310", "py311", "py312"]
+
+[tool.isort]
+profile = "black"
+line_length = 100
+
+[tool.ruff]
+line-length = 100
+target-version = "py39"
+
+[tool.mypy]
+python_version = "3.11"
+ignore_missing_imports = true
+

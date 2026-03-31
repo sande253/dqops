@@ -1,0 +1,86 @@
+connection: invalid_email_count
+schema: dqo_ai_test_data
+table: string_test_data_3888926926528139965
+checks: {}
+columns:
+  id:
+    checks: {}
+    type_snapshot:
+      column_type: INT64
+      nullable: true
+  email:
+    checks:
+      monitoring:
+        daily:
+          patterns:
+            daily_invalid_email_format_found:
+              warning:
+                max_count: 0
+    type_snapshot:
+      column_type: STRING
+      nullable: true
+  email_ok:
+    checks: {}
+    type_snapshot:
+      column_type: INT64
+      nullable: true
+  surrounded_by_whitespace:
+    checks: {}
+    type_snapshot:
+      column_type: STRING
+      nullable: true
+  surrounded_by_whitespace_ok:
+    checks: {}
+    type_snapshot:
+      column_type: INT64
+      nullable: true
+  null_placeholder:
+    checks: {}
+    type_snapshot:
+      column_type: STRING
+      nullable: true
+  null_placeholder_ok:
+    checks: {}
+    type_snapshot:
+      column_type: INT64
+      nullable: true
+  boolean_placeholder:
+    checks: {}
+    type_snapshot:
+      column_type: STRING
+      nullable: true
+  boolean_placeholder_ok:
+    checks: {}
+    type_snapshot:
+      column_type: INT64
+      nullable: true
+  empty_percent:
+    checks: {}
+    type_snapshot:
+      column_type: STRING
+      nullable: true
+  empty_percent_ok:
+    checks: {}
+    type_snapshot:
+      column_type: INT64
+      nullable: true
+  range_numeric:
+    checks: {}
+    type_snapshot:
+      column_type: FLOAT64
+      nullable: true
+  range_integers:
+    checks: {}
+    type_snapshot:
+      column_type: INT64
+      nullable: true
+  date:
+    checks: {}
+    type_snapshot:
+      column_type: DATE
+      nullable: true
+  boolean_type_placeholder:
+    checks: {}
+    type_snapshot:
+      column_type: BOOL
+      nullable: true

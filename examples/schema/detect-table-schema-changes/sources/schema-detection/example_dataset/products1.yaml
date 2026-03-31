@@ -1,0 +1,44 @@
+connection: schema-detection
+schema: example_dataset
+table: products1
+checks:
+  monitoring:
+    daily:
+      schema:
+        daily_column_count:
+          error:
+            expected_value: 5
+        daily_column_count_changed:
+          error: {}
+        daily_column_list_changed:
+          error: {}
+        daily_column_list_or_order_changed:
+          error: {}
+        daily_column_types_changed:
+          error: {}
+columns:
+  product_id:
+    checks: {}
+    type_snapshot:
+      column_type: STRING
+      nullable: true
+  name:
+    checks: {}
+    type_snapshot:
+      column_type: STRING
+      nullable: true
+  price:
+    checks: {}
+    type_snapshot:
+      column_type: FLOAT64
+      nullable: true
+  date_created:
+    checks: {}
+    type_snapshot:
+      column_type: DATETIME
+      nullable: true
+  date_updated:
+    checks: {}
+    type_snapshot:
+      column_type: DATETIME
+      nullable: true

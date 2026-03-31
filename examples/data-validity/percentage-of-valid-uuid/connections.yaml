@@ -1,0 +1,4 @@
+connections:
+- name: valid_uuid
+  type: bigquery
+  project: dqo-ai-testing

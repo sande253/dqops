@@ -1,0 +1,4 @@
+connections:
+- name: invalid_email_count
+  type: bigquery
+  project: dqo-ai-testing

@@ -1,0 +1,4 @@
+connections:
+- name: valid_currency_code
+  type: bigquery
+  project: dqo-ai-testing

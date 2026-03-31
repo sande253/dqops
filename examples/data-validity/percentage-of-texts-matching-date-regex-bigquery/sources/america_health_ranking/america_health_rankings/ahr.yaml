@@ -1,0 +1,63 @@
+connection: america_health_ranking
+schema: america_health_rankings
+table: ahr
+checks: {}
+columns:
+  edition:
+    checks: {}
+    type_snapshot:
+      column_type: INT64
+      nullable: true
+  report_type:
+    checks: {}
+    type_snapshot:
+      column_type: STRING
+      nullable: true
+  measure_name:
+    checks: {}
+    type_snapshot:
+      column_type: STRING
+      nullable: true
+  state_name:
+    checks: {}
+    type_snapshot:
+      column_type: STRING
+      nullable: true
+  subpopulation:
+    checks: {}
+    type_snapshot:
+      column_type: STRING
+      nullable: true
+  value:
+    checks: {}
+    type_snapshot:
+      column_type: FLOAT64
+      nullable: true
+  lower_ci:
+    checks: {}
+    type_snapshot:
+      column_type: FLOAT64
+      nullable: true
+  upper_ci:
+    checks: {}
+    type_snapshot:
+      column_type: FLOAT64
+      nullable: true
+  source:
+    checks: {}
+    type_snapshot:
+      column_type: STRING
+      nullable: true
+  source_date:
+    checks:
+      monitoring:
+        daily:
+          datetime:
+            daily_text_match_date_format_percent:
+              parameters:
+                date_format: YYYY-MM-DD
+              warning:
+                min_percent: 99.0
+    type_snapshot:
+      column_type: STRING
+      nullable: true

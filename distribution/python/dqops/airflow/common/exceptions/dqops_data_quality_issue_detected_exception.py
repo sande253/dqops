@@ -1,15 +1,19 @@
-from airflow.exceptions import AirflowException
-from airflow.models.taskinstance import TaskInstance
+try:
+    from airflow.exceptions import AirflowException
+    from airflow.models.taskinstance import TaskInstance
+except ImportError:
+    AirflowException = Exception
+    TaskInstance = object
 
 
 class DqopsDataQualityIssueDetectedException(AirflowException):
     """
     Exception used in airflow to mark status of task execution as Failed.
-    The exception informs that DQO has detected a data quality issue.
-
+    The exception informs that DQOps has detected a data quality issue.
     """
 
-    def __init__(self, ti: TaskInstance, return_value: dict):
+    def __init__(self, ti: object, return_value: dict) -> None:
         error_message: str = "DQOps has detected a data quality issue!"
         super().__init__(error_message)
-        ti.xcom_push("return_value", return_value)
+        if hasattr(ti, "xcom_push"):
+            ti.xcom_push("return_value", return_value)

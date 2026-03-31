@@ -1,0 +1,7 @@
+connections:
+- name: america_health_rankings
+  type: bigquery
+  project: bigquery-public-data
+- name: valid_currency_code
+  type: bigquery
+  project: dqo-ai-testing

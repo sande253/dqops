@@ -1,0 +1,83 @@
+policies:
+- name: Detect big day-to-day data volume changes
+  description: Monitors data volume of the whole table daily and raises an issue when
+    the volume has increased of decreased significantly.
+  priority: 1000
+  checks:
+    monitoring:
+      daily:
+        volume:
+          daily_row_count_change:
+            warning:
+              max_percent: 10.0
+- name: Detect data freshness anomalies daily
+  description: Monitors data freshness anomalies daily.
+  priority: 1000
+  checks:
+    monitoring:
+      daily:
+        timeliness:
+          daily_data_freshness_anomaly:
+            warning:
+              anomaly_percent: 0.1
+- name: Detect data volume anomalies
+  description: Monitors data volume of the whole table (using daily monitoring checks)
+    and for each daily partition, using daily partition checks.
+  priority: 1000
+  checks:
+    monitoring:
+      daily:
+        volume:
+          daily_row_count_anomaly:
+            warning:
+              anomaly_percent: 0.1
+    partitioned:
+      daily:
+        volume:
+          daily_partition_row_count_anomaly:
+            warning:
+              anomaly_percent: 0.1
+- name: Detect empty tables daily
+  description: Detects empty tables using daily monitoring checks.
+  priority: 1000
+  checks:
+    monitoring:
+      daily:
+        volume:
+          daily_row_count:
+            warning:
+              min_count: 1
+- name: Detect table availability issues daily
+  description: Monitors table availability issues daily.
+  priority: 1000
+  checks:
+    monitoring:
+      daily:
+        availability:
+          daily_table_availability:
+            warning:
+              max_failures: 0
+- name: Detect table schema changes
+  description: Monitors the table schema and raises issues when the schema of the
+    table was changed.
+  priority: 1000
+  checks:
+    monitoring:
+      daily:
+        schema:
+          daily_column_count_changed:
+            warning: {}
+          daily_column_list_changed:
+            warning: {}
+          daily_column_list_or_order_changed:
+            warning: {}
+          daily_column_types_changed:
+            warning: {}
+- name: Track volume of daily partitions
+  description: Monitors volume (row count) of daily partitions.
+  priority: 1000
+  checks:
+    partitioned:
+      daily:
+        volume:
+          daily_partition_row_count: {}

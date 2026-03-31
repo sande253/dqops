@@ -1,0 +1,4 @@
+connections:
+- name: table_row_count
+  type: bigquery
+  project: bigquery-public-data

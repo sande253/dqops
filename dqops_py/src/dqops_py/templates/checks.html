@@ -1,0 +1,84 @@
+{% extends 'base.html' %}
+{% block title %}Checks — DQOps (Python){% endblock %}
+{% block content %}
+  <div class="mui-panel">
+    <h2>Run Checks</h2>
+    <form id="runChecksForm" class="mui-form">
+      <div class="mui-textfield">
+        <input type="text" id="connection" placeholder="Connection name (optional)">
+        <label>Connection</label>
+      </div>
+      <div class="mui-textfield">
+        <input type="text" id="table" placeholder="schema.table or dataset.table (optional)">
+        <label>Full table name</label>
+      </div>
+      <div class="mui-textfield">
+        <input type="text" id="column" placeholder="Column name (optional)">
+        <label>Column</label>
+      </div>
+      <div class="mui-textfield">
+        <input type="text" id="accepted_values" placeholder="Comma-separated accepted values (optional)">
+        <label>Accepted values (CSV)</label>
+      </div>
+      <div class="mui-textfield">
+        <input type="text" id="regex_pattern" placeholder="Regex pattern (optional)">
+        <label>Regex pattern</label>
+      </div>
+      <div class="mui-textfield">
+        <input type="text" id="min_value" placeholder="Minimum value (optional)">
+        <label>Min value</label>
+      </div>
+      <div class="mui-textfield">
+        <input type="text" id="max_value" placeholder="Maximum value (optional)">
+        <label>Max value</label>
+      </div>
+      <div class="mui-textfield">
+        <input type="text" id="freshness_timestamp_column" placeholder="Timestamp column for freshness (optional)">
+        <label>Freshness timestamp column</label>
+      </div>
+      <div class="mui-textfield">
+        <input type="text" id="max_age_hours" placeholder="Max age hours (optional)">
+        <label>Max age (hours)</label>
+      </div>
+      <button type="submit" class="mui-btn mui-btn--primary">Run</button>
+    </form>
+  </div>
+
+  <div class="mui-panel">
+    <h3>Result</h3>
+    <pre id="resultPre">(no results yet)</pre>
+  </div>
+
+  <script>
+    document.getElementById('runChecksForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const csv = (v) => (v ? v.split(',').map(s => s.trim()).filter(Boolean) : null);
+      const toNumber = (v) => {
+        if (v === null || v === undefined || v === '') return null;
+        const n = Number(v);
+        return Number.isFinite(n) ? n : null;
+      };
+      const payload = {
+        check_search_filters: {
+          connection: document.getElementById('connection').value || null,
+          full_table_name: document.getElementById('table').value || null,
+          column: document.getElementById('column').value || null,
+          accepted_values: csv(document.getElementById('accepted_values').value),
+          regex_pattern: document.getElementById('regex_pattern').value || null,
+          min_value: toNumber(document.getElementById('min_value').value),
+          max_value: toNumber(document.getElementById('max_value').value),
+          freshness_timestamp_column: document.getElementById('freshness_timestamp_column').value || null,
+          max_age_hours: toNumber(document.getElementById('max_age_hours').value),
+          enabled: true
+        }
+      };
+      const r = await fetch('/api/v1/run_checks', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      const json = await r.json();
+      document.getElementById('resultPre').textContent = JSON.stringify(json, null, 2);
+    });
+  </script>
+{% endblock %}

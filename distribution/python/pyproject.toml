@@ -1,8 +1,74 @@
 [build-system]
-requires = [
-     "setuptools>=42",
-     "wheel==0.37.1",
-     "install-jdk>=1.0.4",
-     "build==0.7.0",
-     'httpx>=0.20.0,<0.26.0']
+requires = ["setuptools>=45", "wheel", "build>=0.7.0"]
 build-backend = "setuptools.build_meta"
+
+[project]
+name = "dqops"
+version = "1.13.2"
+description = "DQOps Data Quality Operations Center - Python Client SDK"
+readme = "README.md"
+license = {text = "Apache-2.0"}
+requires-python = ">=3.9"
+authors = [
+    {name = "DQOps Team", email = "support@dqops.com"}
+]
+classifiers = [
+    "Development Status :: 5 - Production/Stable",
+    "Intended Audience :: Developers",
+    "License :: OSI Approved :: Apache Software License",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.9",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Topic :: Software Development :: Quality Assurance",
+]
+keywords = ["data-quality", "dqops", "airflow", "data-observability"]
+
+dependencies = [
+    "httpx>=0.24.0,<0.28.0",
+    "attrs>=21.3.0",
+    "python-dateutil>=2.8.0",
+    "click>=8.0.0",
+]
+
+[project.optional-dependencies]
+airflow = [
+    "apache-airflow>=2.5.0",
+]
+dev = [
+    "pytest>=7.0.0",
+    "pytest-asyncio>=0.21.0",
+    "pytest-cov>=4.0.0",
+    "black>=23.0.0",
+    "isort>=5.12.0",
+    "mypy>=1.0.0",
+]
+
+[project.scripts]
+dqops-client = "dqops.cli.client_cli:cli"
+
+[project.urls]
+Homepage = "https://dqops.com"
+Documentation = "https://dqops.com/docs"
+Repository = "https://github.com/dqops/dqo"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = [
+    "integration: marks tests as integration tests requiring a live DQOps server (deselect with '-m \"not integration\"')",
+]
+asyncio_mode = "auto"
+
+[tool.black]
+line-length = 100
+target-version = ['py39']
+
+[tool.isort]
+profile = "black"
+line_length = 100
+
+[tool.mypy]
+python_version = "3.9"
+warn_return_any = true
+warn_unused_configs = true

@@ -1,0 +1,4 @@
+connections:
+- name: america_health_ranking
+  type: bigquery
+  project: bigquery-public-data

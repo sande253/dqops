@@ -1,0 +1,4 @@
+connections:
+- name: schema-detection
+  type: bigquery
+  project: dqo-ai-testing

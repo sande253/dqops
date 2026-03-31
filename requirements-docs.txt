@@ -1,0 +1,20 @@
+# DQOps Documentation Build Requirements
+# Install: pip install -r requirements-docs.txt
+
+# MkDocs core
+mkdocs>=1.5.0
+mkdocs-material>=9.5.0
+
+# MkDocs plugins
+mkdocs-glightbox>=0.3.6      # Image lightbox (replaces node_modules/glightbox)
+mkdocs-minify-plugin>=0.7.0
+mkdocs-redirects>=1.2.0
+mkdocs-macros-plugin>=1.0.0
+
+# Markdown extensions
+pymdown-extensions>=10.0.0
+markdown>=3.5.0
+
+# Build tools
+mike>=2.0.0                   # Version management for docs
+

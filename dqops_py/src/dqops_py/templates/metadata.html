@@ -1,0 +1,46 @@
+{% extends 'base.html' %}
+{% block title %}Metadata — DQOps (Python){% endblock %}
+{% block content %}
+  <div class="mui-panel">
+    <h2>Metadata — Columns</h2>
+    <form id="mdForm" class="mui-form">
+      <div class="mui-textfield"><input type="text" id="md_connection" placeholder="Connection (required)"><label>Connection</label></div>
+      <div class="mui-textfield"><input type="text" id="md_schema" placeholder="Schema / dataset (optional)"><label>Schema / Dataset</label></div>
+      <div class="mui-textfield"><input type="text" id="md_table" placeholder="Table (required)"><label>Table</label></div>
+      <button type="submit" class="mui-btn mui-btn--primary">Fetch columns</button>
+    </form>
+  </div>
+
+  <div class="mui-panel">
+    <h3>Columns</h3>
+    <table class="mui-table mui-table--bordered">
+      <thead><tr><th>#</th><th>Name</th><th>Type</th><th>Nullable</th></tr></thead>
+      <tbody id="colsBody"><tr><td colspan="4">(no data yet)</td></tr></tbody>
+    </table>
+  </div>
+
+  <script>
+    document.getElementById('mdForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const connection = document.getElementById('md_connection').value.trim();
+      const schema = document.getElementById('md_schema').value.trim();
+      const table = document.getElementById('md_table').value.trim();
+      if (!connection || !table) { alert('Connection and table are required'); return; }
+      const q = new URLSearchParams({ connection, table });
+      if (schema) q.append('schema', schema);
+      const resp = await fetch('/api/v1/metadata/columns?' + q.toString());
+      const data = await resp.json();
+      const body = document.getElementById('colsBody');
+      body.innerHTML = '';
+      if (!resp.ok || !data.items || data.items.length === 0) {
+        body.innerHTML = '<tr><td colspan="4">No columns found or error.</td></tr>';
+        return;
+      }
+      data.items.forEach((c, idx) => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `<td>${idx+1}</td><td>${c.column_name||''}</td><td>${c.data_type||''}</td><td>${c.is_nullable||''}</td>`;
+        body.appendChild(tr);
+      });
+    });
+  </script>
+{% endblock %}

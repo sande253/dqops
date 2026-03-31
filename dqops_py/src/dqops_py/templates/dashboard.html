@@ -1,0 +1,132 @@
+{% extends 'base.html' %}
+{% block title %}Dashboard — DQOps (Python){% endblock %}
+{% block content %}
+  <div class="mui-panel">
+    <h2>Dashboard</h2>
+    <p>Overall status of recent runs.</p>
+  </div>
+
+  <div class="mui-panel">
+    <div class="mui-row">
+      <div class="mui-col-md-4">
+        <h3>Overall average score</h3>
+        <canvas id="scoreGauge" height="160"></canvas>
+        <div id="scoreValue" class="mui--text-display1">-</div>
+      </div>
+      <div class="mui-col-md-8">
+        <h3>Score timeline (avg per day)</h3>
+        <canvas id="scoreTimeline" height="120"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <div class="mui-panel">
+    <h3>Severity distribution (recent)</h3>
+    <canvas id="severityChart" height="120"></canvas>
+  </div>
+
+  <div class="mui-panel">
+    <h3>Runs timeline (severity over time)</h3>
+    <canvas id="timelineChart" height="120"></canvas>
+  </div>
+
+  <div class="mui-panel">
+    <h3>Group overview (by group1)</h3>
+    <canvas id="groupChart" height="120"></canvas>
+  </div>
+
+  <script>
+    (async function() {
+      const resp = await fetch('/api/v1/summary');
+      const data = await resp.json();
+      const counts = data.counts || {};
+      const order = ['valid', 'warning', 'error', 'fatal', 'execution_error'];
+      const colors = {
+        valid: '#4caf50',
+        warning: '#ff9800',
+        error: '#f44336',
+        fatal: '#b71c1c',
+        execution_error: '#9e9e9e'
+      };
+
+      // Severity distribution chart
+      const sevCtx = document.getElementById('severityChart').getContext('2d');
+      new Chart(sevCtx, {
+        type: 'doughnut',
+        data: {
+          labels: order,
+          datasets: [{
+            data: order.map(k => counts[k] || 0),
+            backgroundColor: order.map(k => colors[k])
+          }]
+        },
+        options: { responsive: true }
+      });
+
+      // Timeline chart: map severities to numeric scale
+      const sevToNum = { valid: 0, warning: 1, error: 2, fatal: 3, execution_error: 4 };
+      const tl = (data.timeline || []);
+      const labels = tl.map(it => new Date(it.created_at).toLocaleString());
+      const values = tl.map(it => sevToNum[it.severity] ?? 0);
+      const tlCtx = document.getElementById('timelineChart').getContext('2d');
+      new Chart(tlCtx, {
+        type: 'line',
+        data: {
+          labels: labels,
+          datasets: [{
+            label: 'Severity (0 valid .. 4 execution_error)',
+            data: values,
+            borderColor: '#2196f3',
+            fill: false,
+            tension: 0.1
+          }]
+        },
+        options: {
+          responsive: true,
+          scales: {
+            y: { beginAtZero: true, suggestedMax: 4, ticks: { stepSize: 1 } }
+          }
+        }
+      });
+
+      // Load KPIs and render score gauge + score timeline
+      try {
+        const kr = await fetch('/api/v1/kpis?days=14');
+        const kpis = await kr.json();
+        const score = kpis.overall_avg_score || 0;
+        const gctx = document.getElementById('scoreGauge').getContext('2d');
+        document.getElementById('scoreValue').textContent = score.toFixed(2);
+        new Chart(gctx, {
+          type: 'doughnut',
+          data: { labels: ['Score',''], datasets: [{ data: [score, 100-score], backgroundColor: ['#4caf50','#e0e0e0'] }]},
+          options: { rotation: -90, circumference: 180, cutout: '70%', plugins: { legend: { display: false } } }
+        });
+        const tctx = document.getElementById('scoreTimeline').getContext('2d');
+        const tlLabels = (kpis.score_timeline || []).map(p => p.date);
+        const tlValues = (kpis.score_timeline || []).map(p => p.avg_score);
+        new Chart(tctx, {
+          type: 'line',
+          data: { labels: tlLabels, datasets: [{ label: 'Avg score', data: tlValues, borderColor: '#8bc34a', fill: false, tension: 0.2 }] },
+          options: { responsive: true }
+        });
+      } catch (e) { /* ignore */ }
+
+      // Grouped summary (by group1)
+      try {
+        const gr = await fetch('/api/v1/summary/groups?limit=500');
+        const g = await gr.json();
+        const items = (g.items || []).slice(0, 10);
+        const labels2 = items.map(it => it.group);
+        const totalsNonValid = items.map(it => {
+          const c = it.counts || {}; return (c.warning||0) + (c.error||0) + (c.fatal||0) + (c.execution_error||0);
+        });
+        const gctx = document.getElementById('groupChart').getContext('2d');
+        new Chart(gctx, {
+          type: 'bar',
+          data: { labels: labels2, datasets: [{ label: 'Non-valid events (warn+error+fatal+exec_err)', data: totalsNonValid, backgroundColor: '#ff7043' }] },
+          options: { responsive: true, plugins: { legend: { display: true } }, scales: { y: { beginAtZero: true } } }
+        });
+      } catch (e) { /* ignore */ }
+    })();
+  </script>
+{% endblock %}

@@ -2,7 +2,15 @@ import json
 import logging
 from typing import Any, Dict, Union
 
-from airflow.models.baseoperator import BaseOperator
+try:
+    from airflow.models.baseoperator import BaseOperator
+    _AIRFLOW_AVAILABLE = True
+except ImportError:
+    class BaseOperator:  # type: ignore[no-redef]
+        def __init__(self, *args, **kwargs):
+            self.task_id = kwargs.get("task_id", "unknown")
+    _AIRFLOW_AVAILABLE = False
+
 from httpx import ReadTimeout
 
 from dqops.airflow.common.exceptions.dqops_data_quality_issue_detected_exception import (
@@ -31,8 +39,8 @@ from dqops.client.types import UNSET, Response, Unset
 
 class DqopsAssertTableStatusOperator(BaseOperator):
     """
-    Airflow assert table status operator for receiving DQOps table status.
-
+    Airflow operator that asserts the current data quality status of a table.
+    Raises DqopsDataQualityIssueDetectedException if the severity meets the threshold.
     """
 
     def __init__(
@@ -52,52 +60,11 @@ class DqopsAssertTableStatusOperator(BaseOperator):
         table_comparison: Union[Unset, None, str] = UNSET,
         quality_dimension: Union[Unset, None, str] = UNSET,
         base_url: str = "http://localhost:8888/",
-        wait_timeout: int = UNSET,
+        wait_timeout: Union[Unset, int] = UNSET,
         fail_on_timeout: bool = True,
         fail_at_severity: RuleSeverityLevel = RuleSeverityLevel.FATAL,
-        **kwargs
-    ) -> Union[Dict[str, Any], None]:
-        """
-        Parameters
-        ----------
-        connection_name : str
-            The connection name to the data source in DQOps. When not set, all connection names will be used.
-        schema_name : str
-            The schema name.
-        table_name : str
-            The table name.
-        months : Union[Unset, None, int] = UNSET,
-            Optional filter - the number of months to review the data quality check results.
-            For partitioned checks, it is the number of months to analyze.
-            The default value is 1 (which is the current month and 1 previous month).
-        profiling : Union[Unset, None, bool] = UNSET
-            Boolean flag that enables detecting the last execution status of profiling checks. By default, DQOps does not read the status of profiling checks, unless this flag is True.
-        monitoring : Union[Unset, None, bool] = UNSET
-            Boolean flag that enables detecting the last execution status of monitoring checks. By default, DQOps detects the status of monitoring checks when this flag s None.
-        partitioned : Union[Unset, None, bool] = UNSET
-            Boolean flag that enables detecting the last execution status of partitioned checks. By default, DQOps detects the status of partitioned checks when this flag s None.
-        check_time_scale : Union[Unset, None, CheckTimeScale] = UNSET
-            Time scale filter for monitoring and partitioned checks (values: daily or monthly).
-        data_group: Union[Unset, None, str] = UNSET
-            Data group.
-        check_name: Union[Unset, None, str] = UNSET
-            Data quality check name.
-        category: Union[Unset, None, str] = UNSET
-            Check's category name.
-        table_comparison: Union[Unset, None, str] = UNSET
-            Table comparison name.
-        quality_dimension: Union[Unset, None, str] = UNSET
-            Check quality dimension.
-        base_url : str [optional, default="http://localhost:8888/"]
-            The base url to DQOps application.
-        wait_timeout : int
-            Time in seconds for execution that client will wait. It prevents from hanging the task for an action that is never completed. If not set, the timeout is read form the client defaults, which value is 120 seconds.
-        fail_on_timeout : bool [optional, default=True]
-            Timeout is leading the task status to Failed by default. It can be omitted marking the task as Success by setting the flag to True.
-        fail_at_severity: RuleSeverityLevel [optional, default=RuleSeverityLevel.FATAL]
-            The threshold level of rule severity, causing that an airflow task finishes with failed status.
-        """
-
+        **kwargs,
+    ) -> None:
         super().__init__(**kwargs)
         self.connection_name: str = connection_name
         self.schema_name: str = schema_name
@@ -113,11 +80,11 @@ class DqopsAssertTableStatusOperator(BaseOperator):
         self.table_comparison: Union[Unset, None, str] = table_comparison
         self.quality_dimension: Union[Unset, None, str] = quality_dimension
         self.base_url: str = extract_base_url(base_url)
-        self.wait_timeout: int = wait_timeout
+        self.wait_timeout: Union[Unset, int] = wait_timeout
         self.fail_on_timeout: bool = fail_on_timeout
         self.fail_at_severity: RuleSeverityLevel = fail_at_severity
 
-    def execute(self, context):
+    def execute(self, context: Dict[str, Any]) -> Union[Dict[str, Any], None]:
         client: Client = create_client(
             base_url=self.base_url, wait_timeout=self.wait_timeout
         )
@@ -152,9 +119,12 @@ class DqopsAssertTableStatusOperator(BaseOperator):
         )
         logging.info(table_dq_status.to_dict())
 
-        if get_severity_value_from_rule_severity(
-            table_dq_status.current_severity
-        ) >= get_severity_value_from_rule_severity(self.fail_at_severity):
+        if (
+            table_dq_status.current_severity is not None
+            and not isinstance(table_dq_status.current_severity, Unset)
+            and get_severity_value_from_rule_severity(table_dq_status.current_severity)
+            >= get_severity_value_from_rule_severity(self.fail_at_severity)
+        ):
             raise DqopsDataQualityIssueDetectedException(
                 context["ti"], table_dq_status.to_dict()
             )

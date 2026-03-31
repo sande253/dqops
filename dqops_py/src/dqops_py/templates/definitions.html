@@ -1,0 +1,64 @@
+{% extends 'base.html' %}
+{% block title %}Definitions — DQOps (Python){% endblock %}
+{% block content %}
+  <div class="mui-panel">
+    <h2>Definitions (YAML)</h2>
+    <form id="saveDefForm" class="mui-form">
+      <div class="mui-textfield"><input id="defname" placeholder="checks.yaml or my_table.yaml" required><label>File name</label></div>
+      <div class="mui-textfield"><textarea id="defyaml" rows="10" placeholder="# YAML content here"></textarea><label>YAML</label></div>
+      <button class="mui-btn mui-btn--primary" type="submit">Save</button>
+    </form>
+  </div>
+
+  <div class="mui-panel">
+    <h3>Existing files</h3>
+    <ul id="fileList"></ul>
+  </div>
+
+  <script>
+    async function loadList() {
+      const r = await fetch('/api/v1/definitions');
+      const data = await r.json();
+      const ul = document.getElementById('fileList');
+      ul.innerHTML = '';
+      (data.files || []).forEach(name => {
+        const li = document.createElement('li');
+        li.innerHTML = `
+          <a href="#" class="glightbox" data-glightbox="title: ${name};" data-inline="true" data-content="def-${name}">${name}</a>
+          &nbsp; <button class="mui-btn mui-btn--danger" data-del="${name}">Delete</button>
+          <div id="def-${name}" style="display:none; max-width: 80vw;">
+            <pre id="pre-${name}">Loading...</pre>
+          </div>
+        `;
+        ul.appendChild(li);
+        // Preload content
+        fetch(`/api/v1/definitions/${encodeURIComponent(name)}`).then(r => r.json()).then(d => {
+          const pre = document.getElementById(`pre-${name}`);
+          pre.textContent = JSON.stringify(d.data, null, 2);
+        }).catch(()=>{});
+      });
+      ul.querySelectorAll('button[data-del]').forEach(btn => btn.addEventListener('click', async e => {
+        const nm = e.target.getAttribute('data-del');
+        if (!confirm(`Delete ${nm}?`)) return;
+        await fetch(`/api/v1/definitions/${encodeURIComponent(nm)}`, { method: 'DELETE' });
+        loadList();
+      }));
+    }
+
+    document.getElementById('saveDefForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const name = document.getElementById('defname').value;
+      let data;
+      try {
+        data = JSON.parse(document.getElementById('defyaml').value);
+      } catch (err) {
+        // If not JSON, try to send as raw YAML string under 'yaml' key
+        data = { yaml: document.getElementById('defyaml').value };
+      }
+      await fetch(`/api/v1/definitions/${encodeURIComponent(name)}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ data })});
+      loadList();
+    });
+
+    loadList();
+  </script>
+{% endblock %}

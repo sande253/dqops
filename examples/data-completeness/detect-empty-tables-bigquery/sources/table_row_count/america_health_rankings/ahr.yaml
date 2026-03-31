@@ -1,0 +1,66 @@
+connection: table_row_count
+schema: america_health_rankings
+table: ahr
+checks:
+  monitoring:
+    daily:
+      volume:
+        daily_row_count:
+          error:
+            min_count: 16339
+  profiling:
+    volume:
+      profile_row_count:
+        error:
+          min_count: 16339
+columns:
+  edition:
+    checks: {}
+    type_snapshot:
+      column_type: INT64
+      nullable: true
+  report_type:
+    checks: {}
+    type_snapshot:
+      column_type: STRING
+      nullable: true
+  measure_name:
+    checks: {}
+    type_snapshot:
+      column_type: STRING
+      nullable: true
+  state_name:
+    checks: {}
+    type_snapshot:
+      column_type: STRING
+      nullable: true
+  subpopulation:
+    checks: {}
+    type_snapshot:
+      column_type: STRING
+      nullable: true
+  value:
+    checks: {}
+    type_snapshot:
+      column_type: FLOAT64
+      nullable: true
+  lower_ci:
+    checks: {}
+    type_snapshot:
+      column_type: FLOAT64
+      nullable: true
+  upper_ci:
+    checks: {}
+    type_snapshot:
+      column_type: FLOAT64
+      nullable: true
+  source:
+    checks: {}
+    type_snapshot:
+      column_type: STRING
+      nullable: true
+  source_date:
+    checks: {}
+    type_snapshot:
+      column_type: STRING
+      nullable: true

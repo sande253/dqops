@@ -3,21 +3,31 @@ import re
 
 def extract_base_url(url: str) -> str:
     """
-    Extracts base url form the url provided in the argument.
+    Extracts base url from the url provided in the argument.
 
-    It fixes urls for python api which expects a base url address built from protocol, host name and a trailing slash.
+    Fixes urls for the Python API client which expects a base url
+    built from protocol, hostname, and a trailing slash.
 
     Parameters
     ----------
     url : str
-        The url
+        The url to extract base from.
 
     Returns
     -------
     str
-        The base url with the trailing slash.
+        The base url with a trailing slash.
     """
+    if not url:
+        return "http://localhost:8888/"
 
-    base_url: str = re.search("(^.+?[^\/:](?=[?\/]|$))", url).group()
+    match = re.search(r"(^.+?[^/:]((?=[?/])|$))", url)
+    if match:
+        base_url = match.group()
+    else:
+        base_url = url.rstrip("/")
 
-    return base_url + "/"
+    if not base_url.endswith("/"):
+        base_url = base_url + "/"
+
+    return base_url

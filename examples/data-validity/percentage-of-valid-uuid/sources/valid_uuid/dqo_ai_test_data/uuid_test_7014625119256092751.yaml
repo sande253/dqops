@@ -1,0 +1,26 @@
+connection: valid_uuid
+schema: dqo_ai_test_data
+table: uuid_test_7014625119256092751
+checks: {}
+columns:
+  uuid:
+    checks:
+      monitoring:
+        daily:
+          patterns:
+            daily_invalid_uuid_format_percent:
+              error:
+                max_percent: 5.0
+    type_snapshot:
+      column_type: STRING
+      nullable: true
+  result:
+    checks: {}
+    type_snapshot:
+      column_type: INT64
+      nullable: true
+  date:
+    checks: {}
+    type_snapshot:
+      column_type: DATE
+      nullable: true

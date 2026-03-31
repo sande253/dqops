@@ -2,7 +2,15 @@ import json
 import logging
 from typing import Any, Dict, List, Union
 
-from airflow.models.baseoperator import BaseOperator
+try:
+    from airflow.models.baseoperator import BaseOperator
+    _AIRFLOW_AVAILABLE = True
+except ImportError:
+    class BaseOperator:  # type: ignore[no-redef]
+        def __init__(self, *args, **kwargs):
+            self.task_id = kwargs.get("task_id", "unknown")
+    _AIRFLOW_AVAILABLE = False
+
 from httpx import ReadTimeout
 
 from dqops.airflow.common.exceptions.dqops_job_failed_exception import (
@@ -32,8 +40,7 @@ from dqops.client.types import UNSET, Response, Unset
 
 class DqopsCollectStatisticsOperator(BaseOperator):
     """
-    Airflow collect statistics operator for receiving DQOps table status.
-
+    Airflow operator for collecting DQOps table column statistics.
     """
 
     def __init__(
@@ -50,37 +57,8 @@ class DqopsCollectStatisticsOperator(BaseOperator):
         job_business_key: Union[Unset, None, str] = UNSET,
         wait_timeout: Union[Unset, None, int] = UNSET,
         fail_on_timeout: bool = True,
-        **kwargs
-    ) -> Union[Dict[str, Any], None]:
-        """
-        All parameters are optional. When not set, all statistics will be collected
-
-        Parameters
-        ----------
-        connection : Union[Unset, str]
-            The connection name to the data source in DQOps.
-        full_table_name : Union[Unset, str]
-            The schema name with the table name.
-        enabled : Union[Unset, bool]
-            If set to true only enabled connections and tables are filtered. Otherwise only disabled connection or table are used.
-        labels: Union[Unset, List[str]] = UNSET
-            The label names of those edited by user on connections, tables and columns edited in DQOps platform.
-        column_names : Union[Unset, List[str]] = UNSET
-            The names of columns.
-        sensor_name : Union[Unset, str] = UNSET
-            The name of the sensor
-        target : Union[Unset, StatisticsCollectorTarget] = UNSET
-            The name of the target which value is column or table.
-        base_url : str [optional, default="http://localhost:8888/"]
-            The base url to DQOps application.
-        job_business_key : Union[Unset, None, str] = UNSET
-            Job business key that is a user assigned unique job id, used to check the job status by looking up the job by a user assigned identifier, instead of the DQOps assigned job identifier.
-        wait_timeout : int
-            Time in seconds for execution that client will wait. It prevents from hanging the task for an action that is never completed. If not set, the timeout is read form the client defaults, which value is 120 seconds.
-        fail_on_timeout : bool [optional, default=True]
-            Timeout is leading the task status to Failed by default. It can be omitted marking the task as Success by setting the flag to True.
-        """
-
+        **kwargs,
+    ) -> None:
         super().__init__(**kwargs)
         self.connection: Union[Unset, str] = connection
         self.full_table_name: Union[Unset, str] = full_table_name
@@ -89,30 +67,27 @@ class DqopsCollectStatisticsOperator(BaseOperator):
         self.column_names: Union[Unset, List[str]] = column_names
         self.sensor_name: Union[Unset, str] = sensor_name
         self.target: Union[Unset, StatisticsCollectorTarget] = target
-
         self.base_url: str = extract_base_url(base_url)
         self.job_business_key: Union[Unset, None, str] = job_business_key
-        self.wait_timeout: int = wait_timeout
+        self.wait_timeout: Union[Unset, None, int] = wait_timeout
         self.fail_on_timeout: bool = fail_on_timeout
 
-    def execute(self, context):
+    def execute(self, context: Dict[str, Any]) -> Union[Dict[str, Any], None]:
         client: Client = create_client(
             base_url=self.base_url, wait_timeout=self.wait_timeout
         )
 
-        try:
-            search_filters: StatisticsCollectorSearchFilters = (
-                StatisticsCollectorSearchFilters(
-                    connection=self.connection,
-                    full_table_name=self.full_table_name,
-                    enabled=self.enabled,
-                    labels=self.labels,
-                    column_names=self.column_names,
-                    sensor_name=self.sensor_name,
-                    target=self.target,
-                )
-            )
+        search_filters: StatisticsCollectorSearchFilters = StatisticsCollectorSearchFilters(
+            connection=self.connection,
+            full_table_name=self.full_table_name,
+            enabled=self.enabled,
+            labels=self.labels,
+            column_names=self.column_names,
+            sensor_name=self.sensor_name,
+            target=self.target,
+        )
 
+        try:
             response: Response[CollectStatisticsQueueJobResult] = sync_detailed(
                 client=client,
                 json_body=search_filters,
@@ -137,6 +112,11 @@ class DqopsCollectStatisticsOperator(BaseOperator):
             raise DqopsJobFailedException(context["ti"], job_result.to_dict())
 
         if job_result.status == DqoJobStatus.RUNNING:
-            handle_dqo_timeout(self.fail_on_timeout)
+            handle_dqo_timeout(
+                self.fail_on_timeout,
+                ti=context["ti"],
+                return_value=job_result.to_dict(),
+            )
+            return None
 
         return job_result.to_dict()

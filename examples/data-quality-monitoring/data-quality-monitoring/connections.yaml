@@ -1,0 +1,4 @@
+connections:
+- name: austin_311
+  type: bigquery
+  project: bigquery-public-data

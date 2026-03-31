@@ -1,0 +1,4 @@
+connections:
+- name: thelook_ecommerce
+  type: bigquery
+  project: bigquery-public-data

@@ -2,7 +2,15 @@ import json
 import logging
 from typing import Any, Dict, List, Union
 
-from airflow.models.baseoperator import BaseOperator
+try:
+    from airflow.models.baseoperator import BaseOperator
+    _AIRFLOW_AVAILABLE = True
+except ImportError:
+    class BaseOperator:  # type: ignore[no-redef]
+        def __init__(self, *args, **kwargs):
+            self.task_id = kwargs.get("task_id", "unknown")
+    _AIRFLOW_AVAILABLE = False
+
 from httpx import ReadTimeout
 
 from dqops.airflow.common.exceptions.dqops_job_failed_exception import (
@@ -31,8 +39,7 @@ from dqops.client.types import UNSET, Response, Unset
 
 class DqopsTableImportOperator(BaseOperator):
     """
-    Airflow assert table status operator for receiving DQOps table status.
-
+    Airflow operator for importing table metadata into DQOps.
     """
 
     def __init__(
@@ -45,51 +52,31 @@ class DqopsTableImportOperator(BaseOperator):
         job_business_key: Union[Unset, None, str] = UNSET,
         wait_timeout: Union[Unset, None, int] = UNSET,
         fail_on_timeout: bool = True,
-        **kwargs
-    ) -> Union[Dict[str, Any], None]:
-        """
-        Parameters
-        ----------
-        connection_name : str
-            The connection name to the data source in DQOps. When not set, all connection names will be used.
-        schema_name : str
-            The schema name.
-        table_names : List[str]
-            The table names to be imported.
-        base_url : str [optional, default="http://localhost:8888/"]
-            The base url to DQOps application.
-        job_business_key : Union[Unset, None, str] = UNSET
-            Job business key that is a user assigned unique job id, used to check the job status by looking up the job by a user assigned identifier, instead of the DQOps assigned job identifier.
-        wait_timeout : Union[Unset, None, int]
-            Time in seconds for execution that client will wait. It prevents from hanging the task for an action that is never completed. If not set, the timeout is read form the client defaults, which value is 120 seconds.
-        fail_on_timeout : bool [optional, default=True]
-            Timeout is leading the task status to Failed by default. It can be omitted marking the task as Success by setting the flag to True.
-        """
-
+        **kwargs,
+    ) -> None:
         super().__init__(**kwargs)
         self.connection_name: str = connection_name
         self.schema_name: str = schema_name
         self.table_names: List[str] = table_names
-
         self.base_url: str = extract_base_url(base_url)
         self.job_business_key: Union[Unset, None, str] = job_business_key
         self.wait_timeout: Union[Unset, None, int] = wait_timeout
         self.fail_on_timeout: bool = fail_on_timeout
 
-    def execute(self, context):
+    def execute(self, context: Dict[str, Any]) -> Union[Dict[str, Any], None]:
         client: Client = create_client(
             base_url=self.base_url, wait_timeout=self.wait_timeout
         )
 
-        try:
-            table_import_parameters: ImportTablesQueueJobParameters = (
-                ImportTablesQueueJobParameters(
-                    connection_name=self.connection_name,
-                    schema_name=self.schema_name,
-                    table_names=self.table_names,
-                )
+        table_import_parameters: ImportTablesQueueJobParameters = (
+            ImportTablesQueueJobParameters(
+                connection_name=self.connection_name,
+                schema_name=self.schema_name,
+                table_names=self.table_names,
             )
+        )
 
+        try:
             response: Response[ImportTablesQueueJobResult] = sync_detailed(
                 client=client,
                 json_body=table_import_parameters,
@@ -112,6 +99,11 @@ class DqopsTableImportOperator(BaseOperator):
             raise DqopsJobFailedException(context["ti"], job_result.to_dict())
 
         if job_result.status == DqoJobStatus.RUNNING:
-            handle_dqo_timeout(self.fail_on_timeout)
+            handle_dqo_timeout(
+                self.fail_on_timeout,
+                ti=context["ti"],
+                return_value=job_result.to_dict(),
+            )
+            return None
 
         return job_result.to_dict()

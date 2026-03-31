@@ -17,14 +17,14 @@ class DqopsRunMonitoringChecksOperator(DqopsRunChecksOperator):
         *,
         base_url: str = "http://localhost:8888/",
         job_business_key: Union[Unset, None, str] = UNSET,
-        api_key: str = UNSET,
-        connection: str = UNSET,
-        full_table_name: str = UNSET,
-        wait_timeout: int = UNSET,
+        api_key: Union[Unset, str] = UNSET,
+        connection: Union[Unset, str] = UNSET,
+        full_table_name: Union[Unset, str] = UNSET,
+        wait_timeout: Union[Unset, int] = UNSET,
         fail_on_timeout: bool = True,
         fail_at_severity: RuleSeverityLevel = RuleSeverityLevel.FATAL,
-        **kwargs
-    ) -> Union[Dict[str, Any], None]:
+        **kwargs,
+    ) -> None:
         """
         Parameters
         ----------
@@ -56,5 +56,5 @@ class DqopsRunMonitoringChecksOperator(DqopsRunChecksOperator):
             wait_timeout=wait_timeout,
             fail_on_timeout=fail_on_timeout,
             fail_at_severity=fail_at_severity,
-            **kwargs
+            **kwargs,
         )

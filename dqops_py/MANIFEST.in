@@ -1,0 +1,36 @@
+# MANIFEST.in - Include files for source distribution
+include LICENSE
+include README.md
+include CHANGELOG.md
+include pyproject.toml
+
+# Include all Python source files
+recursive-include src *.py
+recursive-include src *.typed
+
+# Include config and template files
+recursive-include src *.yaml
+recursive-include src *.yml
+recursive-include src *.json
+recursive-include src *.html
+recursive-include src *.jinja2
+recursive-include src *.j2
+recursive-include src *.sql
+recursive-include src *.ini
+
+# Include Alembic migrations
+recursive-include src/dqops_py/alembic *.py
+recursive-include src/dqops_py/alembic *.ini
+recursive-include src/dqops_py/alembic *.mako
+
+# Include tests
+recursive-include tests *.py
+
+# Exclude compiled files
+global-exclude *.pyc
+global-exclude *.pyo
+global-exclude __pycache__
+global-exclude *.so
+global-exclude .DS_Store
+global-exclude .git*
+

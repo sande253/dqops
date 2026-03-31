@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}DQOps (Python){% endblock %}</title>
+  <!-- MUI CSS (Material UI without Node.js) -->
+  <link href="https://cdn.muicss.com/mui-0.10.3/css/mui.min.css" rel="stylesheet" type="text/css" />
+  <script src="https://cdn.muicss.com/mui-0.10.3/js/mui.min.js"></script>
+  <!-- glightbox for lightbox modals (CDN; replaces node_modules usage) -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/glightbox/dist/css/glightbox.min.css" />
+  <script src="https://cdn.jsdelivr.net/npm/glightbox/dist/js/glightbox.min.js"></script>
+  <!-- Chart.js for dashboards -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    body { padding-top: 20px; }
+    .container { max-width: 1100px; margin: 0 auto; }
+  </style>
+</head>
+<body>
+  <div class="mui-appbar">
+    <table width="100%">
+      <tr style="vertical-align:middle;">
+        <td class="mui--appbar-height" style="padding-left: 16px;">
+          <strong>DQOps (Python)</strong>
+        </td>
+        <td class="mui--appbar-height" align="right" style="padding-right: 16px;">
+          <a class="mui--text-light-secondary" href="/">Home</a>
+          &nbsp;|&nbsp;
+          <a class="mui--text-light-secondary" href="/checks">Checks</a>
+          &nbsp;|&nbsp;
+          <a class="mui--text-light-secondary" href="/results">Results</a>
+          &nbsp;|&nbsp;
+          <a class="mui--text-light-secondary" href="/incidents">Incidents</a>
+          &nbsp;|&nbsp;
+          <a class="mui--text-light-secondary" href="/dashboard">Dashboard</a>
+          &nbsp;|&nbsp;
+          <a class="mui--text-light-secondary" href="https://github.com/dqops/dqo/blob/main/dqops_py/how-to-use/Readme.md" target="_blank" rel="noopener noreferrer">How to Use</a>
+          &nbsp;|&nbsp;
+          <a class="mui--text-light-secondary" href="/connections-mgmt">Connections</a>
+          &nbsp;|&nbsp;
+          <a class="mui--text-light-secondary" href="/schedules-mgmt">Schedules</a>
+          &nbsp;|&nbsp;
+          <a class="mui--text-light-secondary" href="/definitions">Definitions</a>
+          &nbsp;|&nbsp;
+          <a class="mui--text-light-secondary" href="/stats">Statistics</a>
+          &nbsp;|&nbsp;
+          <a class="mui--text-light-secondary" href="/metadata">Metadata</a>
+        </td>
+      </tr>
+    </table>
+  </div>
+
+  <div class="container">
+    {% block content %}{% endblock %}
+  </div>
+  <script>
+    // Initialize glightbox once per page
+    if (typeof GLightbox !== 'undefined') {
+      window.__glb = GLightbox({selector: '.glightbox'});
+    }
+  </script>
+</body>
+</html>

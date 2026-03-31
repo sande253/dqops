@@ -1,0 +1,4 @@
+connections:
+- name: string_in_set
+  type: bigquery
+  project: dqo-ai-testing

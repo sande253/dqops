@@ -1,0 +1,86 @@
+connection: fcc_political_ads
+schema: fcc_political_ads
+table: content_info
+checks: {}
+columns:
+  contentInfoId:
+    checks: {}
+    type_snapshot:
+      column_type: STRING
+      nullable: false
+  advertiser:
+    checks: {}
+    type_snapshot:
+      column_type: STRING
+      nullable: true
+  candidate:
+    checks: {}
+    type_snapshot:
+      column_type: STRING
+      nullable: true
+  grossSpend:
+    checks: {}
+    type_snapshot:
+      column_type: INT64
+      nullable: true
+  infoSource:
+    checks: {}
+    type_snapshot:
+      column_type: STRING
+      nullable: true
+  invalidOcr:
+    checks:
+      monitoring:
+        daily:
+          bool:
+            daily_false_percent:
+              fatal:
+                min_percent: 99.0
+    type_snapshot:
+      column_type: BOOL
+      nullable: true
+  ocrFileDirectory:
+    checks: {}
+    type_snapshot:
+      column_type: STRING
+      nullable: true
+  organization:
+    checks: {}
+    type_snapshot:
+      column_type: STRING
+      nullable: true
+  periodEnd:
+    checks: {}
+    type_snapshot:
+      column_type: STRING
+      nullable: true
+  periodStart:
+    checks: {}
+    type_snapshot:
+      column_type: STRING
+      nullable: true
+  product:
+    checks: {}
+    type_snapshot:
+      column_type: STRING
+      nullable: true
+  rawFileLink:
+    checks: {}
+    type_snapshot:
+      column_type: STRING
+      nullable: true
+  rawFilePath:
+    checks: {}
+    type_snapshot:
+      column_type: STRING
+      nullable: true
+  sourceId:
+    checks: {}
+    type_snapshot:
+      column_type: STRING
+      nullable: true
+  agency:
+    checks: {}
+    type_snapshot:
+      column_type: STRING
+      nullable: true

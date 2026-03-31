@@ -1,0 +1,80 @@
+connection: HousePricePredictionTreatedDataset
+schema: files
+table: house_price_prediction_treated_dataset.csv
+checks: {}
+columns:
+  date:
+    checks:
+      monitoring:
+        daily:
+          datatype:
+            daily_detected_datatype_in_text_changed:
+              error: {}
+    type_snapshot:
+      column_type: STRING
+      nullable: true
+  price:
+    checks: {}
+    type_snapshot:
+      column_type: STRING
+      nullable: true
+  bedrooms:
+    checks: {}
+    type_snapshot:
+      column_type: STRING
+      nullable: true
+  grade:
+    checks: {}
+    type_snapshot:
+      column_type: STRING
+      nullable: true
+  has_basement:
+    checks: {}
+    type_snapshot:
+      column_type: STRING
+      nullable: true
+  living_in_m2:
+    checks: {}
+    type_snapshot:
+      column_type: STRING
+      nullable: true
+  renovated:
+    checks: {}
+    type_snapshot:
+      column_type: STRING
+      nullable: true
+  nice_view:
+    checks: {}
+    type_snapshot:
+      column_type: STRING
+      nullable: true
+  perfect_condition:
+    checks: {}
+    type_snapshot:
+      column_type: STRING
+      nullable: true
+  real_bathrooms:
+    checks: {}
+    type_snapshot:
+      column_type: STRING
+      nullable: true
+  has_lavatory:
+    checks: {}
+    type_snapshot:
+      column_type: STRING
+      nullable: true
+  single_floor:
+    checks: {}
+    type_snapshot:
+      column_type: STRING
+      nullable: true
+  month:
+    checks: {}
+    type_snapshot:
+      column_type: STRING
+      nullable: true
+  quartile_zone:
+    checks: {}
+    type_snapshot:
+      column_type: STRING
+      nullable: true

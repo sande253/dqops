@@ -1,0 +1,106 @@
+connection: austin_311
+schema: austin_311
+table: 311_service_requests
+checks: {}
+columns:
+  unique_key:
+    checks:
+      monitoring:
+        daily:
+          uniqueness:
+            daily_duplicate_percent:
+              error:
+                max_percent: 1.0
+    type_snapshot:
+      column_type: STRING
+      nullable: true
+  source:
+    checks: {}
+    type_snapshot:
+      column_type: STRING
+      nullable: true
+  created_date:
+    checks: {}
+    type_snapshot:
+      column_type: TIMESTAMP
+      nullable: true
+  last_update_date:
+    checks: {}
+    type_snapshot:
+      column_type: TIMESTAMP
+      nullable: true
+  close_date:
+    checks: {}
+    type_snapshot:
+      column_type: TIMESTAMP
+      nullable: true
+  incident_address:
+    checks: {}
+    type_snapshot:
+      column_type: STRING
+      nullable: true
+  street_number:
+    checks: {}
+    type_snapshot:
+      column_type: STRING
+      nullable: true
+  street_name:
+    checks: {}
+    type_snapshot:
+      column_type: STRING
+      nullable: true
+  city:
+    checks: {}
+    type_snapshot:
+      column_type: STRING
+      nullable: true
+  incident_zip:
+    checks: {}
+    type_snapshot:
+      column_type: INT64
+      nullable: true
+  county:
+    checks: {}
+    type_snapshot:
+      column_type: STRING
+      nullable: true
+  state_plane_x_coordinate:
+    checks: {}
+    type_snapshot:
+      column_type: STRING
+      nullable: true
+  state_plane_y_coordinate:
+    checks: {}
+    type_snapshot:
+      column_type: FLOAT64
+      nullable: true
+  latitude:
+    checks: {}
+    type_snapshot:
+      column_type: FLOAT64
+      nullable: true
+  longitude:
+    checks: {}
+    type_snapshot:
+      column_type: FLOAT64
+      nullable: true
+  location:
+    checks: {}
+    type_snapshot:
+      column_type: STRING
+      nullable: true
+  council_district_code:
+    checks: {}
+    type_snapshot:
+      column_type: INT64
+      nullable: true
+  map_page:
+    checks: {}
+    type_snapshot:
+      column_type: STRING
+      nullable: true
+  map_tile:
+    checks: {}
+    type_snapshot:
+      column_type: STRING
+      nullable: true

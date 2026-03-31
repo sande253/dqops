@@ -1,0 +1,7 @@
+connections:
+- name: america_health_rankings
+  type: bigquery
+  project: bigquery-public-data
+- name: census_utility
+  type: bigquery
+  project: bigquery-public-data

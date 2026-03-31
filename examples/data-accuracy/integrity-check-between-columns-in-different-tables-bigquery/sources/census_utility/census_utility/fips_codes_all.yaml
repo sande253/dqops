@@ -1,0 +1,54 @@
+connection: census_utility
+schema: census_utility
+table: fips_codes_all
+checks: {}
+columns:
+  summary_level:
+    checks: {}
+    type_snapshot:
+      column_type: STRING
+      nullable: true
+  summary_level_name:
+    checks: {}
+    type_snapshot:
+      column_type: STRING
+      nullable: true
+  state_fips_code:
+    checks:
+      monitoring:
+        daily:
+          integrity:
+            daily_lookup_key_found_percent:
+              parameters:
+                foreign_table: fips_codes_states
+                foreign_column: state_fips_code
+              error:
+                min_percent: 99.0
+    type_snapshot:
+      column_type: STRING
+      nullable: true
+  county_fips_code:
+    checks: {}
+    type_snapshot:
+      column_type: STRING
+      nullable: true
+  county_subdivision_fips_code:
+    checks: {}
+    type_snapshot:
+      column_type: STRING
+      nullable: true
+  place_fips_code:
+    checks: {}
+    type_snapshot:
+      column_type: STRING
+      nullable: true
+  consolidated_city_fips_code:
+    checks: {}
+    type_snapshot:
+      column_type: STRING
+      nullable: true
+  area_name:
+    checks: {}
+    type_snapshot:
+      column_type: STRING
+      nullable: true

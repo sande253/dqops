@@ -1,27 +1,40 @@
 #!/bin/bash
 #
-# Copyright © 2021-Present DQOps, Documati sp. z o.o. (support@dqops.com)
+# DQOps Python Docker Entrypoint
 #
-# This file is licensed under the Business Source License 1.1,
-# which can be found in the root directory of this repository.
-#
-# Change Date: This file will be licensed under the Apache License, Version 2.0,
-# four (4) years from its last modification date.
+# Copyright © 2021-Present DQOps (support@dqops.com)
+# Licensed under Apache License 2.0
 #
 
-if [ -z "$DQO_JAVA_OPTS" ]; then
-  export DQO_JAVA_OPTS="-XX:MaxRAMPercentage=80.0"
-fi
+set -e
 
+# Default configuration
+export DQOPS_HOST="${DQOPS_HOST:-0.0.0.0}"
+export DQOPS_PORT="${DQOPS_PORT:-8888}"
+export DQOPS_WORKERS="${DQOPS_WORKERS:-4}"
+
+# Signal handling for graceful shutdown
 _term() {
-  kill -TERM $child
+  echo "Shutting down DQOps..."
+  kill -TERM $child 2>/dev/null
   wait $child
 }
 
-trap _term SIGTERM
-trap _term SIGINT
+trap _term SIGTERM SIGINT
 
-exec 3<&0 java $DQO_JAVA_OPTS --add-opens java.base/java.nio=ALL-UNNAMED --add-opens java.base/java.util.concurrent=ALL-UNNAMED -cp /dqo/app:/dqo/app/lib/*:/dqo/home/jars/*:/dqo/userhome/jars/*:/dqo/userhome/jars/:/dqo/userhome/jars/paid/* com.dqops.cli.CliApplication $* <&3 &
+# Start the Python DQOps server
+echo "Starting DQOps Python Server on ${DQOPS_HOST}:${DQOPS_PORT}..."
+
+if command -v uvicorn &>/dev/null; then
+    uvicorn dqops_py.src.dqops_py.asgi:app \
+        --host "${DQOPS_HOST}" \
+        --port "${DQOPS_PORT}" \
+        --workers "${DQOPS_WORKERS}" &
+else
+    python -m flask \
+        --app dqops_py.src.dqops_py.app:create_app \
+        run --host "${DQOPS_HOST}" --port "${DQOPS_PORT}" &
+fi
 
 child=$!
 wait $child

@@ -1,4 +1,4 @@
-from typing import Any, Dict, Union
+from typing import Union
 
 from dqops.airflow.table_status.dqops_assert_table_status_operator import (
     DqopsAssertTableStatusOperator,
@@ -26,11 +26,11 @@ class DqopsAssertProfilingTableStatusOperator(DqopsAssertTableStatusOperator):
         table_comparison: Union[Unset, None, str] = UNSET,
         quality_dimension: Union[Unset, None, str] = UNSET,
         base_url: str = "http://localhost:8888/",
-        wait_timeout: int = UNSET,
+        wait_timeout: Union[Unset, int] = UNSET,
         fail_on_timeout: bool = True,
         fail_at_severity: RuleSeverityLevel = RuleSeverityLevel.FATAL,
-        **kwargs
-    ) -> Union[Dict[str, Any], None]:
+        **kwargs,
+    ) -> None:
         """
         Parameters
         ----------

@@ -1,0 +1,66 @@
+connection: negative_percent
+schema: kaggle_worldpopulation
+table: world_population_dataset
+checks: {}
+columns:
+  Country__or_dependency_:
+    checks: {}
+    type_snapshot:
+      column_type: STRING
+      nullable: true
+  Population__2022_:
+    checks: {}
+    type_snapshot:
+      column_type: INT64
+      nullable: true
+  Yearly_change:
+    checks: {}
+    type_snapshot:
+      column_type: FLOAT64
+      nullable: true
+  Net_change:
+    checks: {}
+    type_snapshot:
+      column_type: INT64
+      nullable: true
+  Density__P_Km___:
+    checks: {}
+    type_snapshot:
+      column_type: INT64
+      nullable: true
+  Land_Area__Km___:
+    checks: {}
+    type_snapshot:
+      column_type: INT64
+      nullable: true
+  Migrants__net_:
+    checks:
+      monitoring:
+        daily:
+          numeric:
+            daily_negative_values_percent:
+              warning:
+                max_percent: 50.0
+    type_snapshot:
+      column_type: INT64
+      nullable: true
+  Fert__Rate:
+    checks: {}
+    type_snapshot:
+      column_type: STRING
+      nullable: true
+  Med_Age:
+    checks: {}
+    type_snapshot:
+      column_type: STRING
+      nullable: true
+  Urban_Pop__:
+    checks: {}
+    type_snapshot:
+      column_type: STRING
+      nullable: true
+  World_Share:
+    checks: {}
+    type_snapshot:
+      column_type: FLOAT64
+      nullable: true

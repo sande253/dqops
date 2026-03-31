@@ -1,0 +1,48 @@
+{% extends 'base.html' %}
+{% block title %}Results — DQOps (Python){% endblock %}
+{% block content %}
+  <div class="mui-panel">
+    <h2>Recent Results</h2>
+    <p class="mui--text-dark-secondary">Listing the most recent runs with their highest severities. Data refreshes on load.</p>
+    <table class="mui-table mui-table--bordered" id="resultsTable">
+      <thead>
+        <tr>
+          <th>Created</th>
+          <th>Connection</th>
+          <th>Schema</th>
+          <th>Table</th>
+          <th>Column</th>
+          <th>Highest Severity</th>
+        </tr>
+      </thead>
+      <tbody>
+      </tbody>
+    </table>
+  </div>
+
+  <script>
+    async function loadResults() {
+      try {
+        const r = await fetch('/api/v1/results?limit=100');
+        const data = await r.json();
+        const tbody = document.querySelector('#resultsTable tbody');
+        tbody.innerHTML = '';
+        for (const item of (data.items || [])) {
+          const tr = document.createElement('tr');
+          tr.innerHTML = `
+            <td>${item.created_at || ''}</td>
+            <td>${item.connection || ''}</td>
+            <td>${item.schema || ''}</td>
+            <td>${item.table || ''}</td>
+            <td>${item.column || ''}</td>
+            <td><span class="mui--text-${item.highest_severity === 'valid' ? 'success' : (item.highest_severity === 'warning' ? 'accent' : 'danger')}">${item.highest_severity}</span></td>
+          `;
+          tbody.appendChild(tr);
+        }
+      } catch (e) {
+        console.error(e);
+      }
+    }
+    loadResults();
+  </script>
+{% endblock %}

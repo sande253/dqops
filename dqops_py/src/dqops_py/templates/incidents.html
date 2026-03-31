@@ -1,0 +1,63 @@
+{% extends 'base.html' %}
+{% block title %}Incidents — DQOps (Python){% endblock %}
+{% block content %}
+  <div class="mui-panel">
+    <h2>Incidents</h2>
+    <form class="mui-form" onsubmit="return false;" style="margin-bottom:12px;">
+      <label class="mui-checkbox">
+        <input type="checkbox" id="onlyOpen" checked>
+        Show only open incidents
+      </label>
+      <button class="mui-btn mui-btn--small mui-btn--primary" onclick="loadIncidents()">Refresh</button>
+    </form>
+    <table class="mui-table mui-table--bordered" id="incidentsTable">
+      <thead>
+        <tr>
+          <th>ID</th>
+          <th>Opened</th>
+          <th>Closed</th>
+          <th>Connection</th>
+          <th>Schema</th>
+          <th>Table</th>
+          <th>Check</th>
+          <th>Severity</th>
+          <th>Open</th>
+          <th>Last message</th>
+        </tr>
+      </thead>
+      <tbody>
+      </tbody>
+    </table>
+  </div>
+
+  <script>
+    async function loadIncidents() {
+      try {
+        const onlyOpen = document.getElementById('onlyOpen').checked;
+        const r = await fetch('/api/v1/incidents?open=' + (onlyOpen ? 'true' : 'false'));
+        const data = await r.json();
+        const tbody = document.querySelector('#incidentsTable tbody');
+        tbody.innerHTML = '';
+        for (const item of (data.items || [])) {
+          const tr = document.createElement('tr');
+          tr.innerHTML = `
+            <td>${item.id}</td>
+            <td>${item.opened_at || ''}</td>
+            <td>${item.closed_at || ''}</td>
+            <td>${item.connection || ''}</td>
+            <td>${item.schema || ''}</td>
+            <td>${item.table || ''}</td>
+            <td>${item.check_name || ''}</td>
+            <td><span class="mui--text-${item.severity === 'valid' ? 'success' : (item.severity === 'warning' ? 'accent' : 'danger')}">${item.severity}</span></td>
+            <td>${item.open ? 'yes' : 'no'}</td>
+            <td>${(item.last_message || '').replace(/</g,'&lt;')}</td>
+          `;
+          tbody.appendChild(tr);
+        }
+      } catch (e) {
+        console.error(e);
+      }
+    }
+    loadIncidents();
+  </script>
+{% endblock %}

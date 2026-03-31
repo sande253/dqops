@@ -1,0 +1,4 @@
+connections:
+- name: fcc_political_ads
+  type: bigquery
+  project: bigquery-public-data

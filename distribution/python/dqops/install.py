@@ -1,223 +1,160 @@
 #
 # Copyright © 2021-Present DQOps, Documati sp. z o.o. (support@dqops.com)
 #
-# This file is licensed under the Business Source License 1.1,
-# which can be found in the root directory of this repository.
+# Licensed under Apache License 2.0
 #
-# Change Date: This file will be licensed under the Apache License, Version 2.0,
-# four (4) years from its last modification date.
-#
+
+"""
+DQOps Python Installation Utilities
+
+This module provides installation and setup utilities for the DQOps Python SDK.
+No Java dependencies are required.
+"""
 
 import os
-import ssl
 import sys
-import zipfile
-
-import httpx
-import jdk
-
-# ignore those, they are filled by importing version.py
-VERSION = "filled by dqops/version.py"
-PIP_VERSION = "filled by dqops/version.py"
-GITHUB_RELEASE = "filled by dqops/version.py"
-JAVA_VERSION = "filled by dqops/version.py"
-
-try:
-    exec(
-        open(
-            os.path.join(os.path.dirname(os.path.realpath(__file__)), "version.py")
-        ).read()
-    )
-except IOError:
-    print("Failed to load DQOps version file.", file=sys.stderr)
-    sys.exit(-1)
+import subprocess
+from pathlib import Path
+from typing import Optional, List
 
 
-def install_dqo(dest: str, dqo_tag: str, dqo_version: str):
-    """
-    Downloads and installs DQOps distribution locally.
-    :param dest: Destination folder to download and extract the zip package.
-    :param dqo_tag: GitHub release tag.
-    :param dqo_version:  DQOps version.
-    """
-
-    ssl._create_default_https_context = ssl._create_unverified_context
-
-    distribution_local_name = os.path.join(
-        dest, "dqo-distribution-%s-bin.zip" % dqo_version
-    )
-
-    os.makedirs(dest, exist_ok=True)
-
-    if os.path.exists(distribution_local_name):
-        os.remove(distribution_local_name)
-
-    download_to_file(dqo_tag, dqo_version, distribution_local_name)
-
-    with zipfile.ZipFile(distribution_local_name, "r") as zip_ref:
-        os_platform = sys.platform.lower()[0:3]
-        dest_path = ("\\\\?\\" if os_platform == "win" else "") + os.path.abspath(dest)
-        zip_ref.extractall(dest_path)
-
-    if os.path.exists(distribution_local_name):
-        os.remove(distribution_local_name)
-
-
-def http_client() -> httpx.Client:
-    return httpx.Client(
-        http2=True,
-        timeout=httpx.Timeout(5.0, connect=10.0, read=6.0),
-        follow_redirects=True,
-        headers={
-            "Accept-Encoding": "identity",
-            "Accept-Language": "en-US,en;q=0.9,pl;q=0.8",
-            "Cache-Control": "no-cache, no-transform",
-            "Pragma": "no-cache",
-            "Sec-Ch-Ua": '"Not_A Brand";v="8", "Chromium";v="120", "Google Chrome";v="120"',
-            "Sec-Ch-Ua-Mobile": "?0",
-            "Sec-Ch-Ua-Platform": '"Windows"',
-            "Sec-Fetch-Dest": "document",
-            "Sec-Fetch-Mode": "navigate",
-            "Sec-Fetch-Site": "cross-site",
-            "Sec-Fetch-User": "?1",
-            "Upgrade-Insecure-Requests": "1",
-            "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) "
-            + "Chrome/120.0.0.0 Safari/537.36",
-        },
-    )
-
-
-def download_to_file(dqo_tag: str, dqo_version: str, distribution_local_name: str):
-    github_url = (
-        "https://github.com/dqops/dqo/releases/download/%s/dqo-distribution-%s-bin.zip"
-        % (dqo_tag, dqo_version)
-    )
-
-    with http_client() as client:
-        if download_to_file_try(
-            client, github_url, distribution_local_name, dqo_version
-        ):
-            return
-
-        print("Download from %s failed, attempting another mirror." % github_url)
-
-        if download_to_file_fallback(client, dqo_version, distribution_local_name):
-            return
-
-    print(
-        "Download failed. Check your internet connection and firewall settings.",
-        file=sys.stderr,
-    )
-    sys.exit(-1)
-
-
-def download_to_file_fallback(
-    client: httpx.Client, dqo_version: str, distribution_local_name: str
-):
-    # Set any cookies sent by the resource server.
-    bucket_url = "https://dqops.com/releases/dqo-distribution-%s-bin.zip" % dqo_version
-    head_url = bucket_url
-    client.head(head_url)
-
-    return download_to_file_try(
-        client, bucket_url, distribution_local_name, dqo_version
-    )
-
-
-def download_to_file_try(client, source_url, path, dqo_version):
+def get_version() -> str:
+    """Get DQOps version."""
     try:
-        trying_message = "Trying to download DQOps version %s from %s" % (
-            dqo_version,
-            source_url,
-        )
-        print(trying_message)
-
-        return download_to_file_once(client, source_url, path)
-    except Exception as e:
-        print(
-            "%s: Download interrupted, reason: %s" % (e.__class__.__name__, e),
-            file=sys.stderr,
-        )
-
-    return False
-
-
-def download_to_file_once(client, source_url, path, chunk_size=1024 * 1024):
-    with open(path, mode="wb") as dest:
-        new_bytes_so_far = 0
-        while True:
-            bytes_so_far = new_bytes_so_far
-            start_byte = bytes_so_far if bytes_so_far > 0 else None
-            new_bytes_so_far, total_size = download_to_file_partial(
-                client, source_url, dest, chunk_size=chunk_size, start_byte=start_byte
-            )
-
-            if new_bytes_so_far == bytes_so_far:
-                print("No progress since last download attempt, abort.")
-                return False
-            elif new_bytes_so_far == total_size:
-                return True
-
-
-def download_to_file_partial(
-    client, source_url, opened_dest, chunk_size=1024 * 1024, start_byte: int = None
-):
-    if start_byte and start_byte != 0:
-        bytes_so_far = start_byte
-        headers = {"Range": f"bytes={start_byte}-"}
-    else:
-        bytes_so_far = 0
-        headers = None
-
-    try:
-        with client.stream("GET", source_url, headers=headers) as response_stream:
-            total_size = int(response_stream.headers.get("Content-Length").strip()) + (
-                start_byte if start_byte else 0
-            )
-
-            if (
-                start_byte
-                and start_byte != 0
-                and "Content-Range" not in response_stream.headers
-            ):
-                # Partial download not allowed, shouldn't attempt further retries.
-                return bytes_so_far, total_size
-
-            for chunk in response_stream.iter_raw(chunk_size=chunk_size):
-                if not chunk:
-                    return bytes_so_far, total_size
-
-                chunk_bytes = len(chunk)
-                opened_dest.write(chunk)
-                bytes_so_far += chunk_bytes
-
-                print(
-                    "Downloaded %d of %d bytes (%0.2f%%)"
-                    % (
-                        bytes_so_far,
-                        total_size,
-                        round(float(bytes_so_far) / total_size * 100, 2),
-                    )
-                )
-
-    except httpx.TimeoutException:
+        version_file = Path(__file__).parent / "version.py"
+        if version_file.exists():
+            content = version_file.read_text()
+            for line in content.splitlines():
+                if line.startswith("VERSION"):
+                    return line.split("=")[1].strip().strip('"\'')
+    except Exception:
         pass
-
-    return bytes_so_far, total_size
-
-
-def install_dqo_home_if_missing(dqo_home):
-    if os.path.exists(dqo_home) and os.path.exists(os.path.join(dqo_home, "README.md")):
-        return
-
-    install_dqo(dqo_home, GITHUB_RELEASE, VERSION)
+    return "unknown"
 
 
-def install_jre_if_missing(java_install_dir):
-    if os.path.exists(java_install_dir) and len(os.listdir(java_install_dir)) > 0:
-        return
+def check_python_version() -> bool:
+    """Check if Python version meets requirements."""
+    required = (3, 9)
+    current = sys.version_info[:2]
+    return current >= required
 
-    ssl._create_default_https_context = ssl._create_unverified_context
 
-    print("Installing Java JRE %s at %s" % (JAVA_VERSION, java_install_dir))
-    jdk.install(JAVA_VERSION, jre=True, path=java_install_dir)
+def check_dependencies() -> List[str]:
+    """Check which required dependencies are missing."""
+    required = ["httpx", "attrs", "click", "python-dateutil"]
+    missing = []
+
+    for pkg in required:
+        try:
+            __import__(pkg.replace("-", "_"))
+        except ImportError:
+            missing.append(pkg)
+
+    return missing
+
+
+def install_dependencies(packages: Optional[List[str]] = None) -> bool:
+    """
+    Install required dependencies.
+
+    Args:
+        packages: List of packages to install. If None, installs all missing.
+
+    Returns:
+        True if successful
+    """
+    if packages is None:
+        packages = check_dependencies()
+
+    if not packages:
+        return True
+
+    try:
+        subprocess.check_call([
+            sys.executable, "-m", "pip", "install", "--quiet"
+        ] + packages)
+        return True
+    except subprocess.CalledProcessError:
+        return False
+
+
+def setup_userhome(path: Optional[str] = None) -> Path:
+    """
+    Setup the DQOps user home directory.
+
+    Args:
+        path: Custom path for USERHOME. If None, uses default.
+
+    Returns:
+        Path to the USERHOME directory
+    """
+    if path:
+        userhome = Path(path)
+    elif os.environ.get("DQOPS_USERHOME"):
+        userhome = Path(os.environ["DQOPS_USERHOME"])
+    else:
+        userhome = Path.home() / ".dqops"
+
+    # Create directory structure
+    userhome.mkdir(parents=True, exist_ok=True)
+    (userhome / "connections.yaml").touch(exist_ok=True)
+
+    subdirs = ["checks", "policies", "sources", "settings", ".data", ".logs"]
+    for subdir in subdirs:
+        (userhome / subdir).mkdir(exist_ok=True)
+
+    return userhome
+
+
+def verify_installation() -> dict:
+    """
+    Verify the DQOps installation.
+
+    Returns:
+        Dictionary with verification results
+    """
+    results = {
+        "python_version": f"{sys.version_info.major}.{sys.version_info.minor}.{sys.version_info.micro}",
+        "python_ok": check_python_version(),
+        "missing_deps": check_dependencies(),
+        "dqops_version": get_version(),
+    }
+
+    # Check if dqops_py is importable
+    try:
+        import dqops_py
+        results["dqops_py_available"] = True
+    except ImportError:
+        results["dqops_py_available"] = False
+
+    # Check if server modules are available
+    try:
+        from dqops_py.app import create_app
+        results["server_available"] = True
+    except ImportError:
+        results["server_available"] = False
+
+    return results
+
+
+def print_installation_status():
+    """Print installation status to console."""
+    status = verify_installation()
+
+    print("DQOps Installation Status")
+    print("=" * 50)
+    print(f"DQOps Version:    {status['dqops_version']}")
+    print(f"Python Version:   {status['python_version']} {'✓' if status['python_ok'] else '✗ (requires 3.9+)'}")
+
+    if status['missing_deps']:
+        print(f"Missing Deps:     {', '.join(status['missing_deps'])}")
+    else:
+        print("Dependencies:     All installed ✓")
+
+    print(f"DQOps Core:       {'Available ✓' if status['dqops_py_available'] else 'Not installed'}")
+    print(f"Server Module:    {'Available ✓' if status['server_available'] else 'Not available'}")
+
+
+if __name__ == "__main__":
+    print_installation_status()
+

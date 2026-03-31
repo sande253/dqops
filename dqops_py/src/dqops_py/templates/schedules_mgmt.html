@@ -1,0 +1,56 @@
+{% extends 'base.html' %}
+{% block title %}Schedules — DQOps (Python){% endblock %}
+{% block content %}
+  <div class="mui-panel">
+    <h2>Schedules</h2>
+    <form id="addSchedForm" class="mui-form">
+      <div class="mui-textfield"><input id="connection" placeholder="Connection" required><label>Connection</label></div>
+      <div class="mui-textfield"><input id="table" placeholder="schema.table" required><label>Table</label></div>
+      <div class="mui-textfield"><input id="cron" placeholder="*/15 * * * *" required><label>Cron</label></div>
+      <button class="mui-btn mui-btn--primary" type="submit">Add</button>
+    </form>
+  </div>
+
+  <div class="mui-panel">
+    <h3>Existing schedules</h3>
+    <table class="mui-table" id="schedTable">
+      <thead><tr><th>#</th><th>Connection</th><th>Table</th><th>Cron</th><th>Actions</th></tr></thead>
+      <tbody></tbody>
+    </table>
+  </div>
+
+  <script>
+    async function loadSchedules() {
+      const r = await fetch('/api/v1/schedules');
+      const data = await r.json();
+      const items = data.schedules || data || [];
+      const tb = document.querySelector('#schedTable tbody');
+      tb.innerHTML = '';
+      items.forEach((it, i) => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `<td>${i}</td><td>${it.connection}</td><td>${it.table}</td><td>${it.cron}</td>
+          <td><button class="mui-btn mui-btn--danger" data-del="${i}">Delete</button></td>`;
+        tb.appendChild(tr);
+      });
+      tb.querySelectorAll('button[data-del]').forEach(btn => btn.addEventListener('click', async e => {
+        const idx = e.target.getAttribute('data-del');
+        if (!confirm(`Delete schedule #${idx}?`)) return;
+        await fetch(`/api/v1/schedules/${idx}`, { method: 'DELETE' });
+        loadSchedules();
+      }));
+    }
+
+    document.getElementById('addSchedForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const payload = {
+        connection: document.getElementById('connection').value,
+        table: document.getElementById('table').value,
+        cron: document.getElementById('cron').value
+      };
+      await fetch('/api/v1/schedules', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload)});
+      loadSchedules();
+    });
+
+    loadSchedules();
+  </script>
+{% endblock %}

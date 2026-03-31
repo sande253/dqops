@@ -1,0 +1,26 @@
+connection: ip4_percent
+schema: dqo_ai_test_data
+table: ip4_test_3914369825998677835
+checks: {}
+columns:
+  ip4:
+    checks:
+      monitoring:
+        daily:
+          patterns:
+            daily_invalid_ip4_address_format_found:
+              warning:
+                max_count: 0
+    type_snapshot:
+      column_type: STRING
+      nullable: true
+  result:
+    checks: {}
+    type_snapshot:
+      column_type: INT64
+      nullable: true
+  date:
+    checks: {}
+    type_snapshot:
+      column_type: DATE
+      nullable: true
